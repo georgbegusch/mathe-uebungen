@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Funktionen verschieben – GeoGebra-Trainer (9. Schulstufe)</title>
+  <title>Funktionen transformieren – GeoGebra-Trainer (9. Schulstufe)</title>
   <script src="https://www.geogebra.org/apps/deployggb.js"></script>
   <style>
     :root {
@@ -17,6 +17,8 @@
       --navy-soft: #edf3f9;
       --copper: #a46034;
       --copper-soft: #fbf2ec;
+      --plum: #6d28d9;
+      --plum-soft: #f3eeff;
       --emerald: #1b6e50;
       --emerald-soft: #eaf6f1;
       --red: #a93226;
@@ -54,7 +56,7 @@
     }
 
     .topbar-inner {
-      max-width: 1320px;
+      max-width: 1340px;
       margin: 0 auto;
       padding: 12px 20px;
       display: flex;
@@ -72,9 +74,9 @@
 
     .brand-bar {
       width: 4px;
-      height: 34px;
+      height: 36px;
       border-radius: 99px;
-      background: linear-gradient(180deg, var(--navy) 0%, var(--copper) 100%);
+      background: linear-gradient(180deg, var(--plum) 0%, var(--navy) 52%, var(--copper) 100%);
     }
 
     .brand h1 {
@@ -139,14 +141,14 @@
 
     /* --- MAIN LAYOUT --- */
     main {
-      max-width: 1320px;
-      margin: 20px auto 40px;
+      max-width: 1340px;
+      margin: 18px auto 40px;
       padding: 0 20px;
     }
 
     .workspace-grid {
       display: grid;
-      grid-template-columns: minmax(420px, 1.32fr) minmax(340px, 0.88fr);
+      grid-template-columns: minmax(420px, 1.28fr) minmax(350px, 0.92fr);
       gap: 20px;
       align-items: start;
     }
@@ -204,7 +206,7 @@
     .ggb-stage {
       position: relative;
       width: 100%;
-      height: 540px;
+      height: 560px;
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
@@ -287,21 +289,21 @@
       border: 1px solid var(--border);
       border-top: 3px solid var(--navy);
       border-radius: 10px;
-      padding: 15px 16px;
+      padding: 14px 16px;
       text-align: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .formula-main {
       font-family: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
-      font-size: 1.62em;
+      font-size: 1.58em;
       font-weight: 700;
       color: var(--text);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      min-height: 2.1em;
+      min-height: 2.2em;
     }
 
     .math-inline {
@@ -323,10 +325,11 @@
 
     .formula-note {
       margin-top: 6px;
-      font-size: 0.83em;
+      font-size: 0.82em;
       color: var(--muted);
     }
 
+    .ca { color: var(--plum); font-weight: 700; }
     .cx { color: var(--navy); font-weight: 700; }
     .cy { color: var(--copper); font-weight: 700; }
 
@@ -368,10 +371,11 @@
       border: 1px solid var(--border);
       border-left: 4px solid var(--navy);
       border-radius: 10px;
-      padding: 11px 14px;
-      margin-bottom: 10px;
+      padding: 10px 13px;
+      margin-bottom: 9px;
       background: var(--surface);
     }
+    .param-box.a-param { border-left-color: var(--plum); }
     .param-box.y-param { border-left-color: var(--copper); }
 
     .param-head {
@@ -379,11 +383,11 @@
       justify-content: space-between;
       align-items: baseline;
       gap: 8px;
-      margin-bottom: 7px;
-      font-size: 0.88em;
+      margin-bottom: 6px;
+      font-size: 0.86em;
     }
     .param-label { font-weight: 700; }
-    .param-dir { color: var(--muted); font-weight: 600; font-size: 0.92em; }
+    .param-dir { color: var(--muted); font-weight: 600; font-size: 0.9em; text-align: right; }
 
     .slider-row {
       display: flex;
@@ -396,11 +400,33 @@
       cursor: pointer;
       accent-color: var(--navy);
     }
+    .param-box.a-param input[type="range"] { accent-color: var(--plum); }
     .param-box.y-param input[type="range"] { accent-color: var(--copper); }
 
+    .quick-a {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.77em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .chip:hover { border-color: var(--plum); color: var(--plum); background: var(--plum-soft); }
+    .chip.active { background: var(--plum); border-color: var(--plum); color: #ffffff; }
+
     .mini-btn {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--surface-soft);
@@ -418,7 +444,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin: 12px 0;
+      margin: 11px 0;
     }
 
     .btn {
@@ -427,7 +453,7 @@
       color: var(--text);
       padding: 8px 13px;
       border-radius: 8px;
-      font-size: 0.86em;
+      font-size: 0.85em;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.14s ease;
@@ -445,46 +471,46 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
     .prop-tile {
       background: var(--surface-soft);
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 8px 11px;
+      padding: 7px 10px;
     }
     .prop-tile .k {
       display: block;
-      font-size: 0.72em;
+      font-size: 0.71em;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
     }
     .prop-tile .v {
       font-weight: 700;
-      font-size: 0.9em;
+      font-size: 0.88em;
       color: var(--text);
     }
 
     details.wt-box {
-      margin-top: 12px;
+      margin-top: 10px;
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 9px 12px;
+      padding: 8px 12px;
       background: var(--surface-soft);
     }
     details.wt-box summary {
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.86em;
+      font-size: 0.85em;
       color: var(--navy);
     }
     table.wt {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 9px;
-      font-size: 0.82em;
+      margin-top: 8px;
+      font-size: 0.81em;
       text-align: center;
       background: #ffffff;
     }
@@ -501,8 +527,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      padding-bottom: 12px;
-      margin-bottom: 14px;
+      padding-bottom: 11px;
+      margin-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
 
@@ -526,8 +552,8 @@
       background: var(--navy-soft);
       border-left: 3.5px solid var(--navy);
       border-radius: 8px;
-      padding: 11px 13px;
-      font-size: 0.93em;
+      padding: 10px 13px;
+      font-size: 0.91em;
       margin-bottom: 12px;
     }
 
@@ -543,10 +569,10 @@
       border: 1.5px solid var(--border);
       background: var(--surface);
       border-radius: 10px;
-      padding: 12px 10px;
-      min-height: 58px;
+      padding: 11px 8px;
+      min-height: 60px;
       font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
-      font-size: 1.15em;
+      font-size: 1.08em;
       font-weight: 700;
       color: var(--text);
       cursor: pointer;
@@ -570,30 +596,35 @@
       color: var(--red);
     }
 
-    .dpad-wrap {
+    .transform-controls {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin: 10px 0;
+      display: grid;
+      gap: 11px;
+    }
+
+    .dpad-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
       flex-wrap: wrap;
-      margin: 10px 0;
-      padding: 10px 12px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 10px;
     }
 
     .dpad {
       display: grid;
-      grid-template-columns: repeat(3, 44px);
-      grid-template-rows: repeat(3, 38px);
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 36px);
       gap: 5px;
     }
     .dpad button {
       border: 1px solid var(--border);
       border-radius: 8px;
       background: #ffffff;
-      font-size: 1.05em;
+      font-size: 1.02em;
       font-weight: 700;
       color: var(--navy);
       cursor: pointer;
@@ -603,7 +634,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.76em;
+      font-size: 0.74em;
       font-weight: 700;
       color: var(--muted);
       background: var(--surface);
@@ -611,11 +642,16 @@
       border: 1px dashed var(--border);
     }
 
+    .practice-a-box {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
     .feedback {
       border-radius: 9px;
       padding: 10px 13px;
       margin-top: 10px;
-      font-size: 0.88em;
+      font-size: 0.87em;
       display: none;
     }
     .feedback.show { display: block; }
@@ -719,8 +755,8 @@
       <div class="brand">
         <div class="brand-bar"></div>
         <div>
-          <h1>Funktionen verschieben</h1>
-          <p>9. Schulstufe · Interaktiver GeoGebra-Trainer (x³, |x|, 1/x, √x, x²)</p>
+          <h1>Funktionen transformieren</h1>
+          <p>9. Schulstufe · g(x) = a · f(x − c) + d · Strecken, Stauchen, Spiegeln &amp; Verschieben</p>
         </div>
       </div>
 
@@ -767,9 +803,9 @@
           <div class="toggle-list">
             <label><input type="checkbox" id="chkBase" checked /> Grundfunktion f(x)</label>
             <label><input type="checkbox" id="chkArrows" checked /> Verschiebungsvektoren</label>
-            <label><input type="checkbox" id="chkHalf" /> 0,5-Schritte</label>
+            <label><input type="checkbox" id="chkHalf" /> 0,5-Schritte (c, d)</label>
           </div>
-          <span id="stageHintText">Merkpunkt <strong>M</strong> direkt im Koordinatensystem ziehen</span>
+          <span>Merkpunkt <strong>M</strong> direkt in GeoGebra ziehen</span>
         </div>
       </section>
 
@@ -777,12 +813,34 @@
       <section class="card">
         <!-- === MODUS 1: ENTDECKEN === -->
         <div id="side-explore" class="side-section active">
-          <p class="section-kicker">Funktionsgleichung</p>
+          <p class="section-kicker">Funktionsgleichung · g(x) = a · f(x − c) + d</p>
           <div class="formula-card">
             <div class="formula-main" id="exploreFormula"></div>
             <div class="formula-note" id="exploreFormulaNote"></div>
           </div>
 
+          <!-- Faktor a -->
+          <div class="param-box a-param">
+            <div class="param-head">
+              <span class="param-label ca">Faktor a (Streckung / Spiegelung): a = <span id="valA">1</span></span>
+              <span class="param-dir" id="dirA">keine Streckung</span>
+            </div>
+            <div class="slider-row">
+              <button class="mini-btn" id="aMinus" aria-label="a verringern">−</button>
+              <input type="range" id="sliderA" min="-3" max="3" step="0.5" value="1" />
+              <button class="mini-btn" id="aPlus" aria-label="a erhöhen">+</button>
+            </div>
+            <div class="quick-a" id="exploreQuickA">
+              <button class="chip" data-a="-2">−2</button>
+              <button class="chip" data-a="-1">−1 (spiegeln)</button>
+              <button class="chip" data-a="-0.5">−0,5</button>
+              <button class="chip" data-a="0.5">0,5 (stauchen)</button>
+              <button class="chip active" data-a="1">1</button>
+              <button class="chip" data-a="2">2 (strecken)</button>
+            </div>
+          </div>
+
+          <!-- Verschiebung c -->
           <div class="param-box">
             <div class="param-head">
               <span class="param-label cx">x-Verschiebung (innen): c = <span id="valC">2</span></span>
@@ -795,6 +853,7 @@
             </div>
           </div>
 
+          <!-- Verschiebung d -->
           <div class="param-box y-param">
             <div class="param-head">
               <span class="param-label cy">y-Verschiebung (außen): d = <span id="valD">−1</span></span>
@@ -808,8 +867,8 @@
           </div>
 
           <div class="btn-row">
-            <button class="btn subtle" id="btnResetParams">Zurück auf (0 | 0)</button>
-            <button class="btn primary" id="btnRandom">Zufällige Verschiebung</button>
+            <button class="btn subtle" id="btnResetParams">Grundfunktion (a=1, c=0, d=0)</button>
+            <button class="btn primary" id="btnRandom">Zufällige Transformation</button>
           </div>
 
           <div class="props-grid">
@@ -826,13 +885,13 @@
               <span class="v" id="valRng">ℝ</span>
             </div>
             <div class="prop-tile">
-              <span class="k">Besonderheit</span>
+              <span class="k">Wirkung von a</span>
               <span class="v" id="valSpec">—</span>
             </div>
           </div>
 
           <details class="wt-box">
-            <summary>Wertetabelle anzeigen (Vorzeichenregel an Zahlen sehen)</summary>
+            <summary>Wertetabelle anzeigen (Wirkung von a, c, d an Zahlen sehen)</summary>
             <table class="wt" id="valTable"></table>
           </details>
         </div>
@@ -854,7 +913,7 @@
           <div class="pill-row" id="modePills" style="margin-bottom:12px;">
             <button class="pill active" data-pmode="mix">Gemischt</button>
             <button class="pill" data-pmode="read">Graph ablesen</button>
-            <button class="pill" data-pmode="move">Graph verschieben</button>
+            <button class="pill" data-pmode="move">Graph transformieren</button>
           </div>
 
           <div class="prompt-box" id="practicePrompt"></div>
@@ -864,27 +923,47 @@
             <div class="choice-grid" id="choiceGrid"></div>
           </div>
 
-          <!-- Aufgabentyp B: Selbst verschieben -->
+          <!-- Aufgabentyp B: Selbst transformieren -->
           <div id="moveArea" style="display:none;">
             <div class="formula-card" style="margin-bottom:10px;">
               <div class="formula-main" id="targetFormula"></div>
-              <div class="formula-note">Ziehe den grünen Punkt <strong>M</strong> in GeoGebra oder nutze die Pfeile:</div>
+              <div class="formula-note">Ziehe Punkt <strong>M</strong> in GeoGebra (oder nutze Pfeile) &amp; wähle ggf. Faktor <strong>a</strong>:</div>
             </div>
-            <div class="dpad-wrap">
-              <div class="dpad">
-                <div></div>
-                <button id="mvUp" title="Nach oben">↑</button>
-                <div></div>
-                <button id="mvLeft" title="Nach links">←</button>
-                <div class="pos" id="userPosLabel">(0|0)</div>
-                <button id="mvRight" title="Nach rechts">→</button>
-                <div></div>
-                <button id="mvDown" title="Nach unten">↓</button>
-                <div></div>
+
+            <div class="transform-controls">
+              <div class="dpad-row">
+                <div class="dpad">
+                  <div></div>
+                  <button id="mvUp" title="Nach oben">↑</button>
+                  <div></div>
+                  <button id="mvLeft" title="Nach links">←</button>
+                  <div class="pos" id="userPosLabel">(0|0)</div>
+                  <button id="mvRight" title="Nach rechts">→</button>
+                  <div></div>
+                  <button id="mvDown" title="Nach unten">↓</button>
+                  <div></div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:7px; flex:1; min-width:140px;">
+                  <button class="btn emerald" id="btnCheckMove">Transformation prüfen</button>
+                  <button class="btn subtle" id="btnResetMove">Zurück auf f(x)</button>
+                </div>
               </div>
-              <div style="display:flex; flex-direction:column; gap:8px; flex:1; min-width:140px;">
-                <button class="btn emerald" id="btnCheckMove">Position prüfen</button>
-                <button class="btn subtle" id="btnResetMove">Auf (0 | 0) setzen</button>
+
+              <div class="practice-a-box" id="practiceABox">
+                <div class="param-head" style="margin-bottom:5px;">
+                  <span class="param-label ca">Faktor a: <span id="practiceValA">1</span></span>
+                  <span class="param-dir" id="practiceDirA">keine Streckung</span>
+                </div>
+                <div class="quick-a" id="practiceQuickA" style="margin-top:0;">
+                  <button class="chip" data-pa="-2">−2</button>
+                  <button class="chip" data-pa="-1.5">−1,5</button>
+                  <button class="chip" data-pa="-1">−1</button>
+                  <button class="chip" data-pa="-0.5">−0,5</button>
+                  <button class="chip" data-pa="0.5">0,5</button>
+                  <button class="chip active" data-pa="1">1</button>
+                  <button class="chip" data-pa="1.5">1,5</button>
+                  <button class="chip" data-pa="2">2</button>
+                </div>
               </div>
             </div>
           </div>
@@ -907,7 +986,7 @@
       <div class="timer-card">
         <div>
           <strong style="font-size:1.12em;">5-Minuten-Stundeneinstieg</strong>
-          <div style="font-size:0.84em; color:#cbd5e1;">5 Blitzaufgaben – jede Aufgabe lässt sich mit einem Klick direkt in GeoGebra zeigen</div>
+          <div style="font-size:0.84em; color:#cbd5e1;">5 Blitzaufgaben (inkl. Streckung, Stauchung &amp; Spiegelung) – mit 1 Klick in GeoGebra zeigbar</div>
         </div>
         <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
           <div class="timer-clock" id="timerDisplay">05:00</div>
@@ -938,8 +1017,7 @@
         merkName: "Wendepunkt M",
         eval: (u) => u * u * u,
         domain: () => "ℝ",
-        range: () => "ℝ",
-        spec: (c, d) => `S-Kurve um (${fmtNum(c)} | ${fmtNum(d)})`
+        range: (a, d) => (a === 0 ? `{${fmtNum(d)}}` : "ℝ")
       },
       abs: {
         short: "|x|",
@@ -947,8 +1025,7 @@
         merkName: "Knickpunkt M",
         eval: (u) => Math.abs(u),
         domain: () => "ℝ",
-        range: (d) => `[${fmtNum(d)}; ∞)`,
-        spec: (c, d) => `V-Spitze bei (${fmtNum(c)} | ${fmtNum(d)})`
+        range: (a, d) => (a === 0 ? `{${fmtNum(d)}}` : a > 0 ? `[${fmtNum(d)}; ∞)` : `(−∞; ${fmtNum(d)}]`)
       },
       inv: {
         short: "1/x",
@@ -956,8 +1033,7 @@
         merkName: "Asymptoten-Kreuz M",
         eval: (u) => (Math.abs(u) < 1e-6 ? NaN : 1 / u),
         domain: (c) => `ℝ \\ {${fmtNum(c)}}`,
-        range: (d) => `ℝ \\ {${fmtNum(d)}}`,
-        spec: (c, d) => `Polstelle x = ${fmtNum(c)}, y = ${fmtNum(d)}`
+        range: (a, d) => (a === 0 ? `{${fmtNum(d)}}` : `ℝ \\ {${fmtNum(d)}}`)
       },
       sqrt: {
         short: "√x",
@@ -965,8 +1041,7 @@
         merkName: "Startpunkt M",
         eval: (u) => (u < -1e-9 ? NaN : Math.sqrt(Math.max(0, u))),
         domain: (c) => `[${fmtNum(c)}; ∞)`,
-        range: (d) => `[${fmtNum(d)}; ∞)`,
-        spec: (c, d) => `Startet bei (${fmtNum(c)} | ${fmtNum(d)})`
+        range: (a, d) => (a === 0 ? `{${fmtNum(d)}}` : a > 0 ? `[${fmtNum(d)}; ∞)` : `(−∞; ${fmtNum(d)}]`)
       },
       quad: {
         short: "x²",
@@ -974,8 +1049,7 @@
         merkName: "Scheitelpunkt M",
         eval: (u) => u * u,
         domain: () => "ℝ",
-        range: (d) => `[${fmtNum(d)}; ∞)`,
-        spec: (c, d) => `Scheitel (${fmtNum(c)} | ${fmtNum(d)})`
+        range: (a, d) => (a === 0 ? `{${fmtNum(d)}}` : a > 0 ? `[${fmtNum(d)}; ∞)` : `(−∞; ${fmtNum(d)}]`)
       }
     };
 
@@ -990,13 +1064,50 @@
       return String(Math.round(Math.abs(n) * 100) / 100).replace(".", ",");
     }
 
-    function buildFormulaHTML(fnKey, c, d, colored = true) {
+    function describeFactorA(a) {
+      if (a === 0) return "Sonderfall: konstant y = d";
+      if (a === 1) return "keine Streckung / Spiegelung";
+      if (a === -1) return "Spiegelung an der x-Achse";
+      const absA = Math.abs(a);
+      const scaleTxt = absA > 1 ? `Streckung (× ${fmtAbs(a)})` : `Stauchung (× ${fmtAbs(a)})`;
+      return a < 0 ? `Spiegelung + ${scaleTxt}` : scaleTxt;
+    }
+
+    function describeShift(c, d) {
+      const p = [];
+      if (c > 0) p.push(`${fmtAbs(c)} nach rechts`);
+      else if (c < 0) p.push(`${fmtAbs(c)} nach links`);
+      if (d > 0) p.push(`${fmtAbs(d)} nach oben`);
+      else if (d < 0) p.push(`${fmtAbs(d)} nach unten`);
+      return p.length ? p.join(" und ") : "keine Verschiebung";
+    }
+
+    function describeFullTransform(a, c, d) {
+      const parts = [];
+      if (a !== 1) parts.push(describeFactorA(a));
+      if (c !== 0 || d !== 0) parts.push(`Verschiebung um ${describeShift(c, d)}`);
+      return parts.length ? parts.join(", ") : "unveränderte Grundfunktion";
+    }
+
+    function buildFormulaHTML(fnKey, a, c, d, colored = true) {
+      const aSpan = (t) => (colored ? `<span class="ca">${t}</span>` : t);
       const xSpan = (t) => (colored ? `<span class="cx">${t}</span>` : t);
       const ySpan = (t) => (colored ? `<span class="cy">${t}</span>` : t);
+
+      if (a === 0) {
+        return `<span class="math-inline"><span>g(x)&nbsp;=&nbsp;</span><span>${aSpan("0")}${d !== 0 ? "&nbsp;" + ySpan((d > 0 ? "+&nbsp;" : "−&nbsp;") + fmtAbs(d)) : ""}</span></span>`;
+      }
 
       let inner = "x";
       if (c > 0) inner = `x&nbsp;${xSpan("−&nbsp;" + fmtAbs(c))}`;
       else if (c < 0) inner = `x&nbsp;${xSpan("+&nbsp;" + fmtAbs(c))}`;
+
+      let prefix = "";
+      if (a === -1) {
+        prefix = `<span>${aSpan("−")}${fnKey === "inv" ? "&nbsp;" : ""}</span>`;
+      } else if (a !== 1) {
+        prefix = `<span>${aSpan(fmtNum(a) + "&nbsp;·")}&nbsp;</span>`;
+      }
 
       let core = "";
       if (fnKey === "cubic") core = c === 0 ? "<span>x<sup>3</sup></span>" : `<span>(${inner})<sup>3</sup></span>`;
@@ -1009,16 +1120,7 @@
       if (d > 0) outer = `<span>&nbsp;${ySpan("+&nbsp;" + fmtAbs(d))}</span>`;
       else if (d < 0) outer = `<span>&nbsp;${ySpan("−&nbsp;" + fmtAbs(d))}</span>`;
 
-      return `<span class="math-inline"><span>g(x)&nbsp;=&nbsp;</span>${core}${outer}</span>`;
-    }
-
-    function describeShift(c, d) {
-      const p = [];
-      if (c > 0) p.push(`${fmtAbs(c)} nach rechts`);
-      else if (c < 0) p.push(`${fmtAbs(c)} nach links`);
-      if (d > 0) p.push(`${fmtAbs(d)} nach oben`);
-      else if (d < 0) p.push(`${fmtAbs(d)} nach unten`);
-      return p.length ? p.join(" und ") : "keine Verschiebung";
+      return `<span class="math-inline"><span>g(x)&nbsp;=&nbsp;</span>${prefix}${core}${outer}</span>`;
     }
 
     function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -1033,6 +1135,7 @@
 
     const explore = {
       fnKey: "cubic",
+      a: 1,
       c: 2,
       d: -1,
       showBase: true,
@@ -1047,6 +1150,7 @@
       scoreTotal: 0,
       streak: 0,
       task: null,
+      userA: 1,
       userC: 0,
       userD: 0,
       hintLevel: 0,
@@ -1104,13 +1208,17 @@
       try {
         ggbApi.setAxesVisible(true, true);
         ggbApi.setGridVisible(true);
+        if (typeof ggbApi.setAxisLabels === "function") {
+          ggbApi.setAxisLabels(1, "x", "y", "");
+        }
         ggbApi.setCoordSystem(-6.5, 6.5, -5.5, 6.5);
         ggbApi.setPointCapture(1, 1);
 
-        // Grundfunktion f(x), Merkpunkt M, verschobene Funktion g(x)
+        // Grundfunktion f(x), Faktor aVal, Merkpunkt M, transformierte Funktion g(x)
         ggbApi.evalCommand("f(x) = x^3");
+        ggbApi.evalCommand("aVal = 1");
         ggbApi.evalCommand("M = (2, -1)");
-        ggbApi.evalCommand("g(x) = f(x - x(M)) + y(M)");
+        ggbApi.evalCommand("g(x) = aVal * f(x - x(M)) + y(M)");
 
         // Verschiebungsvektoren
         ggbApi.evalCommand("vx = Vector((0, 0), (x(M), 0))");
@@ -1120,7 +1228,7 @@
         ggbApi.evalCommand("asymX: x = x(M)");
         ggbApi.evalCommand("asymY: y = y(M)");
 
-        // Vergleichsgraph für Hinweis 2 im Verschiebe-Übungsmodus
+        // Vergleichsgraph für Hinweis 2 im Übungsmodus
         ggbApi.evalCommand("hTarget(x) = f(x)");
 
         // Styling Grundfunktion f(x)
@@ -1130,7 +1238,7 @@
         ggbApi.setLabelVisible("f", false);
         ggbApi.setFixed("f", true, false);
 
-        // Styling verschobene Funktion g(x)
+        // Styling transformierte Funktion g(x)
         ggbApi.setColor("g", 34, 62, 92);
         ggbApi.setLineStyle("g", 0);
         ggbApi.setLineThickness("g", 6);
@@ -1140,7 +1248,7 @@
         // Styling Merkpunkt M
         ggbApi.setColor("M", 27, 110, 80);
         ggbApi.setPointSize("M", 6);
-        ggbApi.setLabelStyle("M", 3); // Beschriftung (Caption)
+        ggbApi.setLabelStyle("M", 3);
         ggbApi.setCaption("M", "M");
         ggbApi.setLabelVisible("M", true);
 
@@ -1183,7 +1291,6 @@
       }
     }
 
-    // Globaler Callback für GeoGebra, wenn der Nutzer Punkt M zieht
     window.onGgbPointMove = function () {
       if (!ggbApi || isSyncingFromJS) return;
 
@@ -1247,27 +1354,28 @@
       if (!ggbApi) return;
       isSyncingFromJS = true;
       try {
-        // WICHTIG: Punkt M immer ZUERST entsperren, bevor setCoords aufgerufen wird!
         ggbApi.setFixed("M", false, true);
 
         if (activeTab === "explore") {
           setGeoGebraFunction(explore.fnKey);
+          ggbApi.setValue("aVal", explore.a);
           ggbApi.setCoords("M", explore.c, explore.d);
           ggbApi.setColor("M", 27, 110, 80);
           ggbApi.setColor("g", 34, 62, 92);
           ggbApi.setVisible("f", explore.showBase);
           ggbApi.setVisible("M", true);
-          ggbApi.setVisible("asymX", explore.fnKey === "inv");
-          ggbApi.setVisible("asymY", explore.fnKey === "inv");
+          ggbApi.setVisible("asymX", explore.fnKey === "inv" && explore.a !== 0);
+          ggbApi.setVisible("asymY", explore.fnKey === "inv" && explore.a !== 0);
           ggbApi.setVisible("hTarget", false);
           updateVectorVisibility(explore.showArrows, explore.c, explore.d);
           updatePointCaption(explore.c, explore.d, true);
         } else if (activeTab === "practice" && practice.task) {
-          const { fnKey, c, d, type } = practice.task;
+          const { fnKey, a, c, d, type } = practice.task;
           setGeoGebraFunction(fnKey);
           ggbApi.setVisible("f", true);
 
           if (type === "read") {
+            ggbApi.setValue("aVal", a);
             ggbApi.setCoords("M", c, d);
             ggbApi.setFixed("M", true, false);
             ggbApi.setColor("g", 34, 62, 92);
@@ -1280,6 +1388,7 @@
             updateVectorVisibility(reveal, c, d);
             updatePointCaption(c, d, reveal);
           } else {
+            ggbApi.setValue("aVal", practice.userA);
             ggbApi.setCoords("M", practice.userC, practice.userD);
             ggbApi.setFixed("M", practice.solved, !practice.solved);
             ggbApi.setColor("g", practice.solved ? 27 : 34, practice.solved ? 110 : 62, practice.solved ? 80 : 92);
@@ -1291,7 +1400,7 @@
             updatePointCaption(practice.userC, practice.userD, true);
 
             if (practice.showGhost) {
-              ggbApi.evalCommand(`hTarget(x) = f(x - (${c})) + (${d})`);
+              ggbApi.evalCommand(`hTarget(x) = (${a}) * f(x - (${c})) + (${d})`);
               ggbApi.setVisible("hTarget", true);
             } else {
               ggbApi.setVisible("hTarget", false);
@@ -1345,21 +1454,29 @@
     // =========================================================================
     // 5. MODUS 1: ENTDECKEN UI
     // =========================================================================
+    const sliderA = document.getElementById("sliderA");
     const sliderC = document.getElementById("sliderC");
     const sliderD = document.getElementById("sliderD");
 
     function updateExploreUI() {
-      const { fnKey, c, d, step } = explore;
+      const { fnKey, a, c, d, step } = explore;
       const fn = FUNCTIONS[fnKey];
 
       document.querySelectorAll("#exploreFnPills .pill").forEach((b) =>
         b.classList.toggle("active", b.dataset.fn === fnKey)
       );
 
+      sliderA.value = a;
       sliderC.step = step;
       sliderD.step = step;
       sliderC.value = c;
       sliderD.value = d;
+
+      document.getElementById("valA").textContent = fmtNum(a);
+      document.getElementById("dirA").textContent = describeFactorA(a);
+      document.querySelectorAll("#exploreQuickA .chip").forEach((ch) =>
+        ch.classList.toggle("active", Math.abs(parseFloat(ch.dataset.a) - a) < 1e-6)
+      );
 
       document.getElementById("valC").textContent = fmtNum(c);
       document.getElementById("valD").textContent = fmtNum(d);
@@ -1368,19 +1485,22 @@
       document.getElementById("dirD").textContent =
         d === 0 ? "keine y-Verschiebung" : d > 0 ? `${fmtAbs(d)} nach oben` : `${fmtAbs(d)} nach unten`;
 
-      document.getElementById("exploreFormula").innerHTML = buildFormulaHTML(fnKey, c, d, true);
+      document.getElementById("exploreFormula").innerHTML = buildFormulaHTML(fnKey, a, c, d, true);
 
-      let note = "Grundfunktion ohne Verschiebung.";
-      if (c < 0) note = `Vorzeichenfalle: x − (${fmtNum(c)}) = x + ${fmtAbs(c)} → innen Plus bedeutet nach links.`;
-      else if (c > 0) note = `Innen steht „x − ${fmtAbs(c)}“ (wird bei x = ${fmtAbs(c)} null) → nach rechts.`;
-      else if (d !== 0) note = "Reine Verschiebung entlang der y-Achse (Vorzeichen außen bleibt gleich).";
-      document.getElementById("exploreFormulaNote").textContent = note;
+      const notes = [];
+      if (a < 0) notes.push("a < 0 spiegelt an der x-Achse");
+      if (Math.abs(a) > 1) notes.push(`|a| = ${fmtAbs(a)} > 1 streckt in y-Richtung`);
+      else if (Math.abs(a) > 0 && Math.abs(a) < 1) notes.push(`0 < |a| = ${fmtAbs(a)} < 1 staucht in y-Richtung`);
+      if (c < 0) notes.push(`x + ${fmtAbs(c)} → nach links`);
+      else if (c > 0) notes.push(`x − ${fmtAbs(c)} → nach rechts`);
+      document.getElementById("exploreFormulaNote").textContent =
+        notes.length ? notes.join(" · ") : (a === 0 ? "Sonderfall a = 0: jeder x-Wert liefert denselben y-Wert d." : "Grundfunktion oder reine y-Verschiebung.");
 
       document.getElementById("lblMerk").textContent = fn.merkName;
       document.getElementById("valMerk").textContent = `(${fmtNum(c)} | ${fmtNum(d)})`;
       document.getElementById("valDom").textContent = fn.domain(c);
-      document.getElementById("valRng").textContent = fn.range(d);
-      document.getElementById("valSpec").textContent = fn.spec(c, d);
+      document.getElementById("valRng").textContent = fn.range(a, d);
+      document.getElementById("valSpec").textContent = describeFactorA(a);
 
       const xs = fnKey === "sqrt" ? [c - 1, c, c + 1, c + 2, c + 4] : [c - 2, c - 1, c, c + 1, c + 2];
       let html = `<tr><th>x</th>${xs.map((x) => `<th>${fmtNum(x)}</th>`).join("")}</tr>`;
@@ -1390,7 +1510,7 @@
       }).join("")}</tr>`;
       html += `<tr><th>g(x)</th>${xs.map((x) => {
         const v = fn.eval(x - c);
-        return `<td><strong>${Number.isFinite(v) ? fmtNum(v + d) : "n. d."}</strong></td>`;
+        return `<td><strong>${Number.isFinite(v) ? fmtNum(a * v + d) : "n. d."}</strong></td>`;
       }).join("")}</tr>`;
       document.getElementById("valTable").innerHTML = html;
     }
@@ -1407,22 +1527,34 @@
       });
     });
 
+    const clampA = (v) => Math.max(-3, Math.min(3, Math.round(v * 2) / 2));
+    const clamp5 = (v) => Math.max(-5, Math.min(5, Math.round(v * 2) / 2));
+
+    sliderA.addEventListener("input", () => { explore.a = parseFloat(sliderA.value); applyExploreChange(); });
     sliderC.addEventListener("input", () => { explore.c = parseFloat(sliderC.value); applyExploreChange(); });
     sliderD.addEventListener("input", () => { explore.d = parseFloat(sliderD.value); applyExploreChange(); });
 
-    const clamp5 = (v) => Math.max(-5, Math.min(5, Math.round(v * 2) / 2));
+    document.getElementById("aMinus").addEventListener("click", () => { explore.a = clampA(explore.a - 0.5); applyExploreChange(); });
+    document.getElementById("aPlus").addEventListener("click", () => { explore.a = clampA(explore.a + 0.5); applyExploreChange(); });
     document.getElementById("cMinus").addEventListener("click", () => { explore.c = clamp5(explore.c - explore.step); applyExploreChange(); });
     document.getElementById("cPlus").addEventListener("click", () => { explore.c = clamp5(explore.c + explore.step); applyExploreChange(); });
     document.getElementById("dMinus").addEventListener("click", () => { explore.d = clamp5(explore.d - explore.step); applyExploreChange(); });
     document.getElementById("dPlus").addEventListener("click", () => { explore.d = clamp5(explore.d + explore.step); applyExploreChange(); });
 
+    document.querySelectorAll("#exploreQuickA .chip").forEach((ch) => {
+      ch.addEventListener("click", () => {
+        explore.a = parseFloat(ch.dataset.a);
+        applyExploreChange();
+      });
+    });
+
     document.getElementById("btnResetParams").addEventListener("click", () => {
-      explore.c = 0; explore.d = 0; applyExploreChange();
+      explore.a = 1; explore.c = 0; explore.d = 0; applyExploreChange();
     });
     document.getElementById("btnRandom").addEventListener("click", () => {
-      const vals = [-4, -3, -2, -1, 1, 2, 3, 4];
-      explore.c = pick(vals);
-      explore.d = pick(vals);
+      explore.a = pick([-2, -1.5, -1, -0.5, 0.5, 1.5, 2]);
+      explore.c = pick([-4, -3, -2, -1, 1, 2, 3, 4]);
+      explore.d = pick([-3, -2, -1, 1, 2, 3]);
       applyExploreChange();
     });
 
@@ -1440,29 +1572,44 @@
     // =========================================================================
     // 6. MODUS 2: ÜBEN & PRÜFEN
     // =========================================================================
+    function updatePracticeAUI() {
+      document.getElementById("practiceValA").textContent = fmtNum(practice.userA);
+      document.getElementById("practiceDirA").textContent = describeFactorA(practice.userA);
+      document.querySelectorAll("#practiceQuickA .chip").forEach((ch) =>
+        ch.classList.toggle("active", Math.abs(parseFloat(ch.dataset.pa) - practice.userA) < 1e-6)
+      );
+    }
+
     function newPracticeTask() {
       const mainFns = ["cubic", "abs", "inv", "sqrt"];
-      const fnKey = pick(practice.level === 3 ? [...mainFns, "quad"] : mainFns);
+      const fnKey = pick(practice.level >= 2 ? [...mainFns, "quad"] : mainFns);
       const nz = [-4, -3, -2, -1, 1, 2, 3, 4];
-      let c = 0, d = 0;
+      let a = 1, c = 0, d = 0;
 
       if (practice.level === 1) {
-        if (Math.random() < 0.55) c = pick(nz);
-        else d = pick(nz);
+        // Basis: reine Verschiebung oder einfache Spiegelung (a = -1)
+        const r = Math.random();
+        if (r < 0.4) c = pick(nz);
+        else if (r < 0.75) d = pick(nz);
+        else { a = -1; d = pick([-2, -1, 0, 1, 2]); }
       } else if (practice.level === 2) {
-        c = pick(nz);
+        // Standard: Verschiebung + Spiegelung / Streckung / Stauchung
+        a = pick([-2, -1, -0.5, 0.5, 2]);
+        c = pick([-3, -2, -1, 1, 2, 3]);
         d = pick([-3, -2, -1, 1, 2, 3]);
       } else {
-        const vals = [-4, -3.5, -3, -2.5, -2, -1.5, -1, 1, 1.5, 2, 2.5, 3, 3.5, 4];
-        c = pick(vals);
-        d = pick([-3.5, -3, -2.5, -2, -1.5, -1, 1, 1.5, 2, 2.5, 3, 3.5]);
+        // Profi: alle Faktoren + 0,5-Schritte
+        a = pick([-2, -1.5, -1, -0.5, 0.5, 1.5, 2]);
+        c = pick([-3.5, -3, -2.5, -2, -1.5, -1, 1, 1.5, 2, 2.5, 3, 3.5]);
+        d = pick([-3, -2.5, -2, -1.5, -1, 1, 1.5, 2, 2.5, 3]);
       }
 
       const type = practice.modePref === "mix"
         ? (Math.random() < 0.5 ? "read" : "move")
         : practice.modePref;
 
-      practice.task = { fnKey, c, d, type };
+      practice.task = { fnKey, a, c, d, type };
+      practice.userA = 1;
       practice.userC = 0;
       practice.userD = 0;
       practice.hintLevel = 0;
@@ -1478,37 +1625,39 @@
       if (type === "read") {
         document.getElementById("practiceStageTitle").textContent = `Ablesen · Grundfunktion f(x) = ${fn.short}`;
         document.getElementById("practicePrompt").innerHTML =
-          `Welcher Funktionsterm gehört zum dunkelblauen Graphen (Grundfunktion <strong>f(x) = ${fn.short}</strong>)?`;
+          `Welcher Term gehört zum dunkelblauen Graphen (Grundfunktion <strong>f(x) = ${fn.short}</strong>)? Achte auf Faktor <strong>a</strong> und Verschiebung!`;
         document.getElementById("readArea").style.display = "block";
         document.getElementById("moveArea").style.display = "none";
-        buildChoices(fnKey, c, d);
+        buildChoices(fnKey, a, c, d);
       } else {
-        document.getElementById("practiceStageTitle").textContent = `Verschieben · Ziehe M im Koordinatensystem`;
+        document.getElementById("practiceStageTitle").textContent = `Transformieren · Ziehe M & wähle Faktor a`;
         document.getElementById("practicePrompt").innerHTML =
-          `Verschiebe die Grundfunktion <strong>f(x) = ${fn.short}</strong> in GeoGebra so, dass der Graph zum Term passt:`;
+          `Transformiere <strong>f(x) = ${fn.short}</strong> in GeoGebra so, dass der Graph exakt zum Term passt:`;
         document.getElementById("readArea").style.display = "none";
         document.getElementById("moveArea").style.display = "block";
-        document.getElementById("targetFormula").innerHTML = buildFormulaHTML(fnKey, c, d, false);
+        document.getElementById("targetFormula").innerHTML = buildFormulaHTML(fnKey, a, c, d, false);
         document.getElementById("userPosLabel").textContent = "(0|0)";
         document.getElementById("btnCheckMove").disabled = false;
+        updatePracticeAUI();
       }
 
       if (activeTab === "practice") syncGeoGebra();
     }
 
-    function buildChoices(fnKey, c, d) {
-      const opts = [{ c, d, tag: "correct" }];
+    function buildChoices(fnKey, a, c, d) {
+      const opts = [{ a, c, d, tag: "correct" }];
       const traps = [
-        { c: -c, d, tag: "x-sign" },
-        { c, d: -d, tag: "y-sign" },
-        { c: -c, d: -d, tag: "both-sign" },
-        { c: d, d: c, tag: "swap" },
-        { c: c + (c >= 0 ? -1 : 1), d, tag: "shift" },
-        { c, d: d + (d >= 0 ? -1 : 1), tag: "shift" }
+        { a: -a, c, d, tag: "a-sign" },
+        { a, c: -c, d, tag: "x-sign" },
+        { a: Math.abs(a) === 2 ? Math.sign(a) * 0.5 : (Math.abs(a) === 0.5 ? Math.sign(a) * 2 : -a), c, d, tag: "a-scale" },
+        { a, c, d: -d, tag: "y-sign" },
+        { a: 1, c, d, tag: "a-missing" },
+        { a, c: d, d: c, tag: "swap" },
+        { a, c: c + (c >= 0 ? -1 : 1), d, tag: "shift" }
       ];
       for (const t of traps) {
         if (opts.length >= 4) break;
-        if (!opts.some((x) => x.c === t.c && x.d === t.d)) opts.push(t);
+        if (!opts.some((x) => x.a === t.a && x.c === t.c && x.d === t.d)) opts.push(t);
       }
       for (let i = opts.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -1520,7 +1669,7 @@
       opts.forEach((opt) => {
         const b = document.createElement("button");
         b.className = "choice-btn";
-        b.innerHTML = buildFormulaHTML(fnKey, opt.c, opt.d, false);
+        b.innerHTML = buildFormulaHTML(fnKey, opt.a, opt.c, opt.d, false);
         b.addEventListener("click", () => handleChoice(b, opt));
         grid.appendChild(b);
       });
@@ -1538,8 +1687,7 @@
       practice.scoreTotal++;
 
       const fb = document.getElementById("feedbackBox");
-      const { fnKey, c, d } = practice.task;
-      const fn = FUNCTIONS[fnKey];
+      const { fnKey, a, c, d } = practice.task;
       document.querySelectorAll("#choiceGrid .choice-btn").forEach((b) => (b.disabled = true));
 
       if (opt.tag === "correct") {
@@ -1547,16 +1695,18 @@
         practice.scoreRight++;
         practice.streak++;
         fb.className = "feedback show good";
-        fb.innerHTML = `<strong>Richtig!</strong> ${fn.merkName} liegt bei <strong>(${fmtNum(c)} | ${fmtNum(d)})</strong> (${describeShift(c, d)}).`;
+        fb.innerHTML = `<strong>Richtig!</strong> ${describeFullTransform(a, c, d)}.`;
       } else {
         btn.classList.add("wrong");
         practice.streak = 0;
-        let msg = `Lies zuerst ${fn.merkName} bei (${fmtNum(c)} | ${fmtNum(d)}) ab und setze in f(x − c) + d ein.`;
-        if (opt.tag === "x-sign") msg = "Vorzeichenfalle bei der x-Achse! Innen beim x wirkt das Vorzeichen genau umgekehrt.";
-        else if (opt.tag === "y-sign") msg = "Achte auf das Vorzeichen ganz hinten: +d verschiebt nach oben, −d nach unten.";
-        else if (opt.tag === "swap") msg = "x- und y-Verschiebung wurden vertauscht: innen beim x ist waagrecht, außen am Ende senkrecht.";
+        let msg = `Prüfe zuerst Merkpunkt (${fmtNum(c)} | ${fmtNum(d)}) und dann den Faktor a = ${fmtNum(a)}.`;
+        if (opt.tag === "a-sign") msg = "Achte auf das Vorzeichen von a: Ein negatives a spiegelt den Graphen an der x-Achse!";
+        else if (opt.tag === "a-scale" || opt.tag === "a-missing") msg = "Prüfe die Streckung/Stauchung: Geh 1 Einheit vom Merkpunkt nach rechts und lies ab, wie weit sich y ändert (= a)!";
+        else if (opt.tag === "x-sign") msg = "Vorzeichenfalle bei der x-Achse! Innen beim x wirkt das Vorzeichen genau umgekehrt.";
+        else if (opt.tag === "y-sign") msg = "Achte auf das Vorzeichen ganz hinten: +d geht nach oben, −d nach unten.";
+        else if (opt.tag === "swap") msg = "x- und y-Verschiebung wurden vertauscht.";
         fb.className = "feedback show bad";
-        fb.innerHTML = `<strong>Nicht ganz.</strong> ${msg}<br>Richtig ist: <strong>${buildFormulaHTML(fnKey, c, d, true)}</strong>`;
+        fb.innerHTML = `<strong>Nicht ganz.</strong> ${msg}<br>Richtig ist: ${buildFormulaHTML(fnKey, a, c, d, true)}`;
       }
       updateScoreUI();
       syncGeoGebra();
@@ -1575,33 +1725,52 @@
     document.getElementById("mvRight").addEventListener("click", () => moveUser(1, 0));
     document.getElementById("mvUp").addEventListener("click", () => moveUser(0, 1));
     document.getElementById("mvDown").addEventListener("click", () => moveUser(0, -1));
+
+    document.querySelectorAll("#practiceQuickA .chip").forEach((ch) => {
+      ch.addEventListener("click", () => {
+        if (!practice.task || practice.task.type !== "move" || practice.solved) return;
+        practice.userA = parseFloat(ch.dataset.pa);
+        updatePracticeAUI();
+        syncGeoGebra();
+      });
+    });
+
     document.getElementById("btnResetMove").addEventListener("click", () => {
       if (practice.solved) return;
-      practice.userC = 0; practice.userD = 0;
+      practice.userA = 1; practice.userC = 0; practice.userD = 0;
       document.getElementById("userPosLabel").textContent = "(0|0)";
+      updatePracticeAUI();
       syncGeoGebra();
     });
 
     document.getElementById("btnCheckMove").addEventListener("click", () => {
       if (!practice.task || practice.solved) return;
-      const { c, d } = practice.task;
-      const uC = practice.userC, uD = practice.userD;
+      const { a, c, d } = practice.task;
+      const uA = practice.userA, uC = practice.userC, uD = practice.userD;
       const fb = document.getElementById("feedbackBox");
       practice.scoreTotal++;
 
-      if (Math.abs(uC - c) < 1e-6 && Math.abs(uD - d) < 1e-6) {
+      const okA = Math.abs(uA - a) < 1e-6;
+      const okC = Math.abs(uC - c) < 1e-6;
+      const okD = Math.abs(uD - d) < 1e-6;
+
+      if (okA && okC && okD) {
         practice.solved = true;
         practice.showGhost = false;
         practice.scoreRight++;
         practice.streak++;
         document.getElementById("btnCheckMove").disabled = true;
         fb.className = "feedback show good";
-        fb.innerHTML = `<strong>Perfekt!</strong> Genau um <strong>${describeShift(c, d)}</strong> verschoben.`;
+        fb.innerHTML = `<strong>Perfekt!</strong> ${describeFullTransform(a, c, d)}.`;
       } else {
         practice.streak = 0;
-        let tip = `Dein Punkt M liegt aktuell bei (${fmtNum(uC)} | ${fmtNum(uD)}). Verschiebe ihn noch einmal oder hol dir einen Hinweis.`;
-        if (Math.abs(uC + c) < 1e-6 && c !== 0 && Math.abs(uD - d) < 1e-6) {
-          tip = "Vorzeichenfalle! Du hast in die umgekehrte x-Richtung verschoben – prüfe, für welches x es innen 0 wird.";
+        let tip = `Aktuell eingestellt: a = ${fmtNum(uA)}, M(${fmtNum(uC)} | ${fmtNum(uD)}).`;
+        if (!okA && okC && okD) {
+          tip = Math.abs(uA + a) < 1e-6
+            ? "Merkpunkt M stimmt! Achte aber auf das Minus vor der Funktion (Spiegelung an der x-Achse)!"
+            : "Merkpunkt M stimmt schon! Prüfe aber noch den Faktor a (Streckung / Stauchung / Spiegelung).";
+        } else if (okA && Math.abs(uC + c) < 1e-6 && c !== 0 && okD) {
+          tip = "Faktor a stimmt, aber Vorzeichenfalle bei x! Prüfe, für welches x der Ausdruck innen 0 wird.";
         } else if (Math.abs(uC - d) < 1e-6 && Math.abs(uD - c) < 1e-6) {
           tip = "x- und y-Verschiebung sind vertauscht: innen beim x = waagrecht, außen am Ende = senkrecht.";
         }
@@ -1614,17 +1783,17 @@
 
     document.getElementById("btnHint").addEventListener("click", () => {
       if (!practice.task) return;
-      const { fnKey, c, d, type } = practice.task;
+      const { fnKey, a, c, d, type } = practice.task;
       const fn = FUNCTIONS[fnKey];
       const hb = document.getElementById("hintBox");
       practice.hintLevel++;
       hb.className = "feedback show hint";
       if (practice.hintLevel === 1) {
         hb.innerHTML = type === "read"
-          ? `<strong>Hinweis 1:</strong> Lies die Koordinaten von <strong>${fn.merkName}</strong> ab: x = ${fmtNum(c)}, y = ${fmtNum(d)}.`
-          : `<strong>Hinweis 1:</strong> Frage dich zuerst: Für welches x wird der Ausdruck innen gleich 0? Dort liegt der neue ${fn.merkName}.`;
+          ? `<strong>Hinweis 1:</strong> ${fn.merkName} liegt bei <strong>(${fmtNum(c)} | ${fmtNum(d)})</strong>. Geh von dort 1 nach rechts und lies ab, wie weit sich y ändert – das ist <strong>a</strong>!`
+          : `<strong>Hinweis 1:</strong> Bestimme zuerst den Merkpunkt (wann wird es innen 0?) und prüfe dann den Faktor <strong>a</strong> (${describeFactorA(a)}).`;
       } else {
-        hb.innerHTML = `<strong>Hinweis 2:</strong> Verschiebung: <strong>${describeShift(c, d)}</strong> → Zielpunkt <strong>(${fmtNum(c)} | ${fmtNum(d)})</strong>.`;
+        hb.innerHTML = `<strong>Hinweis 2:</strong> Faktor <strong>a = ${fmtNum(a)}</strong> (${describeFactorA(a)}), Merkpunkt <strong>(${fmtNum(c)} | ${fmtNum(d)})</strong>.`;
         if (type === "move") practice.showGhost = true;
         syncGeoGebra();
       }
@@ -1674,8 +1843,9 @@
     document.getElementById("timerPause").addEventListener("click", () => { clearInterval(timerId); timerId = null; });
     document.getElementById("timerReset").addEventListener("click", () => { clearInterval(timerId); timerId = null; timerSec = 300; updateTimerUI(); });
 
-    function openInGeoGebra(fnKey, c, d) {
+    function openInGeoGebra(fnKey, a, c, d) {
       explore.fnKey = fnKey;
+      explore.a = a;
       explore.c = c;
       explore.d = d;
       explore.showBase = true;
@@ -1686,17 +1856,17 @@
     }
 
     function generateWarmup() {
-      const nz = [-4, -3, -2, -1, 1, 2, 3, 4];
+      const nz = [-3, -2, -1, 1, 2, 3];
       const f1 = pick(["cubic", "abs", "sqrt", "inv"]);
-      const c1 = pick(nz), d1 = pick(nz);
+      const a1 = pick([-2, -1, 0.5, 2]), c1 = pick(nz), d1 = pick(nz);
 
-      const f2 = pick(["cubic", "abs", "sqrt", "inv"].filter((x) => x !== f1));
-      const c2 = pick(nz), d2 = pick(nz);
+      const f2 = pick(["cubic", "abs", "sqrt", "quad"].filter((x) => x !== f1));
+      const a2 = pick([-2, -0.5, 0.5, 2]), c2 = pick(nz), d2 = pick(nz);
 
-      const c3 = pick([-4, -3, -2, 2, 3, 4]), d3 = pick([-3, -2, 1, 2, 3]);
-      const useInv = Math.random() < 0.5;
+      const c3 = pick([-3, -2, 2, 3]), d3 = pick([-2, -1, 1, 2, 3]);
+      const a3 = pick([-2, -1]);
 
-      const c4 = pick([2, 3, 4]), d4 = pick([-2, -1, 1, 2, 3]);
+      const c4 = pick([2, 3, 4]), d4 = pick([-2, -1, 1, 2]);
       const f4 = pick(["sqrt", "abs", "cubic"]);
 
       const c5a = pick([-3, -2, -1]), d5a = pick([-2, -1, 1]);
@@ -1704,38 +1874,34 @@
 
       const items = [
         {
-          tag: "1 · Term → Beschreibung",
-          q: `Beschreibe in Worten, wie ${buildFormulaHTML(f1, c1, d1, false)} aus f(x) = ${FUNCTIONS[f1].short} entsteht.`,
-          sol: `Verschiebung um <strong>${describeShift(c1, d1)}</strong>. ${FUNCTIONS[f1].merkName} wandert nach <strong>(${fmtNum(c1)} | ${fmtNum(d1)})</strong>.`,
-          ggb: { fnKey: f1, c: c1, d: d1 }
+          tag: "1 · Term → Transformation beschreiben",
+          q: `Beschreibe schrittweise, wie ${buildFormulaHTML(f1, a1, c1, d1, false)} aus f(x) = ${FUNCTIONS[f1].short} entsteht.`,
+          sol: `<strong>${describeFullTransform(a1, c1, d1)}</strong> (${FUNCTIONS[f1].merkName} bei (${fmtNum(c1)} | ${fmtNum(d1)})).`,
+          ggb: { fnKey: f1, a: a1, c: c1, d: d1 }
         },
         {
-          tag: "2 · Text → Term (Vorzeichenfalle)",
-          q: `f(x) = ${FUNCTIONS[f2].short} wird um <strong>${describeShift(c2, d2)}</strong> verschoben. Schreibe g(x) an.`,
-          sol: `<strong>${buildFormulaHTML(f2, c2, d2, true)}</strong>`,
-          ggb: { fnKey: f2, c: c2, d: d2 }
+          tag: "2 · Text → Term (Faktor a + Verschiebung)",
+          q: `f(x) = ${FUNCTIONS[f2].short}: ${describeFactorA(a2)}, außerdem Verschiebung um <strong>${describeShift(c2, d2)}</strong>. Schreibe g(x) an.`,
+          sol: `${buildFormulaHTML(f2, a2, c2, d2, true)}`,
+          ggb: { fnKey: f2, a: a2, c: c2, d: d2 }
         },
         {
-          tag: "3 · Definitions- & Wertemenge",
-          q: useInv
-            ? `Gib Polstelle und waagrechte Asymptote von ${buildFormulaHTML("inv", c3, d3, false)} an.`
-            : `Gib Definitionsmenge D und Wertemenge W von ${buildFormulaHTML("sqrt", c3, d3, false)} an.`,
-          sol: useInv
-            ? `Polstelle <strong>x = ${fmtNum(c3)}</strong> (D = ℝ \\ {${fmtNum(c3)}}), waagrechte Asymptote <strong>y = ${fmtNum(d3)}</strong>.`
-            : `Startpunkt (${fmtNum(c3)} | ${fmtNum(d3)}) → <strong>D = [${fmtNum(c3)}; ∞)</strong>, <strong>W = [${fmtNum(d3)}; ∞)</strong>.`,
-          ggb: { fnKey: useInv ? "inv" : "sqrt", c: c3, d: d3 }
+          tag: "3 · Spiegelung & Wertemenge",
+          q: `Gib Definitionsmenge D und Wertemenge W von ${buildFormulaHTML("abs", a3, c3, d3, false)} an!`,
+          sol: `Knickpunkt (${fmtNum(c3)} | ${fmtNum(d3)}), wegen <strong>a = ${fmtNum(a3)} &lt; 0</strong> nach <strong>unten</strong> geöffnet → <strong>D = ℝ</strong>, <strong>W = (−∞; ${fmtNum(d3)}]</strong> (Maximum = ${fmtNum(d3)}).`,
+          ggb: { fnKey: "abs", a: a3, c: c3, d: d3 }
         },
         {
           tag: "4 · Richtig oder falsch?",
-          q: `Behauptung: „${buildFormulaHTML(f4, -c4, d4, false)} ist gegenüber ${FUNCTIONS[f4].short} um ${c4} nach <strong>rechts</strong> verschoben.“ Stimmt das?`,
-          sol: `<strong>Falsch!</strong> Innen steht „x + ${c4}“, das wird bei x = −${c4} null → Verschiebung um ${c4} nach <strong>links</strong>.`,
-          ggb: { fnKey: f4, c: -c4, d: d4 }
+          q: `Behauptung: „${buildFormulaHTML(f4, -1, -c4, d4, false)} ist gegenüber ${FUNCTIONS[f4].short} an der x-Achse gespiegelt und um ${c4} nach <strong>rechts</strong> verschoben.“`,
+          sol: `<strong>Halb richtig, halb falsch!</strong> Die Spiegelung an der x-Achse stimmt (wegen −), aber „x + ${c4}“ verschiebt um ${c4} nach <strong>links</strong>!`,
+          ggb: { fnKey: f4, a: -1, c: -c4, d: d4 }
         },
         {
-          tag: "5 · Zweistufiges Verschieben",
-          q: `Wie verschiebst du ${buildFormulaHTML("abs", c5a, d5a, false)}, damit ${buildFormulaHTML("abs", c5b, d5b, false)} entsteht?`,
-          sol: `Knickpunkt von (${fmtNum(c5a)} | ${fmtNum(d5a)}) nach (${fmtNum(c5b)} | ${fmtNum(d5b)}): <strong>${fmtAbs(c5b - c5a)} nach rechts</strong> und <strong>${fmtAbs(d5b - d5a)} nach oben</strong>.`,
-          ggb: { fnKey: "abs", c: c5b, d: d5b }
+          tag: "5 · Streckung vs. Stauchung",
+          q: `Vergleiche die Graphen von g₁(x) = 2 · x² und g₂(x) = 0,5 · x² mit f(x) = x² bei x = 2.`,
+          sol: `Bei x = 2 gilt f(2) = 4, g₁(2) = 8 (<strong>gestreckt / schmäler</strong>), g₂(2) = 2 (<strong>gestaucht / breiter</strong>).`,
+          ggb: { fnKey: "quad", a: 0.5, c: 0, d: 0 }
         }
       ];
 
@@ -1760,7 +1926,7 @@
         list.appendChild(card);
 
         card.querySelector(`[data-ggb="${idx}"]`).addEventListener("click", () => {
-          openInGeoGebra(it.ggb.fnKey, it.ggb.c, it.ggb.d);
+          openInGeoGebra(it.ggb.fnKey, it.ggb.a, it.ggb.c, it.ggb.d);
         });
         card.querySelector(`[data-sol="${idx}"]`).addEventListener("click", (e) => {
           const box = document.getElementById("wsol-" + idx);
