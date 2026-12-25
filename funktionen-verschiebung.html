@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Funktionen verschieben – Smartboard &amp; Übungstrainer (9. Schulstufe)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --x-col: #1d4ed8;
+      --x-bg: #dbeafe;
+      --y-col: #c2410c;
+      --y-bg: #ffedd5;
+      --accent: #0f766e;
+      --accent-bg: #ccfbf1;
+      --good: #15803d;
+      --good-bg: #dcfce7;
+      --bad: #b91c1c;
+      --bad-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+      --font-scale: 1;
+    }
+
+    body.board-mode {
+      --font-scale: 1.18;
+      --bg: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: calc(16px * var(--font-scale));
+      line-height: 1.45;
+    }
+
+    header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25em;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.82em;
+      color: #94a3b8;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      background: rgba(255,255,255,0.1);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: #ffffff; background: rgba(255,255,255,0.1); }
+    .tab-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    .board-toggle {
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.08);
+      color: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85em;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .board-toggle.active {
+      background: #f59e0b;
+      color: #0f172a;
+      border-color: #f59e0b;
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 18px auto 36px;
+      padding: 0 16px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.15fr) minmax(300px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.08em;
+      color: var(--text);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 580px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    canvas.dragging { cursor: grabbing; }
+
+    .canvas-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.76em;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .fn-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.92em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill:hover { border-color: #64748b; }
+    .pill.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .formula-main {
+      font-size: 1.55em;
+      font-weight: 700;
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 2.1em;
+    }
+
+    .formula-sub {
+      margin-top: 6px;
+      font-size: 0.85em;
+      color: var(--muted);
+    }
+
+    .cx { color: var(--x-col); font-weight: 700; }
+    .cy { color: var(--y-col); font-weight: 700; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.1;
+      font-size: 0.92em;
+    }
+    .frac-top { border-bottom: 2px solid currentColor; padding: 0 5px 2px; }
+    .frac-bot { padding: 2px 5px 0; }
+
+    .sqrt-wrap {
+      display: inline-flex;
+      align-items: baseline;
+    }
+    .sqrt-rad {
+      border-top: 2px solid currentColor;
+      padding: 1px 4px 0 3px;
+      margin-left: 1px;
+    }
+
+    .slider-group {
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+      border: 1.5px solid transparent;
+    }
+    .slider-group.x-grp { background: var(--x-bg); border-color: #93c5fd; }
+    .slider-group.y-grp { background: var(--y-bg); border-color: #fdba74; }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.92em;
+      margin-bottom: 6px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      height: 8px;
+      cursor: pointer;
+    }
+
+    .step-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(15,23,42,0.2);
+      background: #ffffff;
+      font-weight: 700;
+      font-size: 1.05em;
+      cursor: pointer;
+    }
+    .step-btn:hover { background: #f1f5f9; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.9em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn.primary { background: #0f766e; color: #ffffff; border-color: #0f766e; }
+    .btn.primary:hover { background: #115e59; }
+    .btn.blue { background: var(--x-col); color: #ffffff; border-color: var(--x-col); }
+    .btn.blue:hover { background: #1e40af; }
+    .btn.warn { background: #f59e0b; color: #0f172a; border-color: #d97706; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .info-tile {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.86em;
+    }
+    .info-tile .lbl {
+      display: block;
+      font-size: 0.78em;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .info-tile .val { font-weight: 700; color: var(--text); }
+
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.86em;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .check-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
+    details.val-table {
+      margin-top: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    details.val-table summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9em;
+      color: var(--text);
+    }
+    table.wt {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.84em;
+      text-align: center;
+    }
+    table.wt th, table.wt td {
+      border: 1px solid var(--border);
+      padding: 5px 4px;
+    }
+    table.wt th { background: #e2e8f0; }
+
+    /* --- PRACTICE TAB --- */
+    .practice-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .score-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.86em;
+    }
+    .badge.good { background: var(--good-bg); color: var(--good); }
+    .badge.streak { background: var(--warn-bg); color: var(--warn); }
+
+    .task-prompt {
+      background: #f8fafc;
+      border-left: 4px solid var(--x-col);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 0.98em;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    @media (max-width: 550px) { .choice-grid { grid-template-columns: 1fr; } }
+
+    .choice-btn {
+      border: 2px solid var(--border);
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 14px 10px;
+      font-size: 1.15em;
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 62px;
+      transition: all 0.14s ease;
+    }
+    .choice-btn:hover:not(:disabled) { border-color: var(--x-col); background: #eff6ff; }
+    .choice-btn.correct { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+    .choice-btn.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 6px;
+      justify-content: center;
+      margin: 12px auto;
+    }
+    .dpad button {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      font-size: 1.15em;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dpad button:hover { background: #eff6ff; border-color: var(--x-col); }
+    .dpad .center-pos {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8em;
+      font-weight: 700;
+      color: var(--muted);
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+    }
+
+    .feedback {
+      border-radius: 10px;
+      padding: 11px 14px;
+      margin-top: 10px;
+      font-size: 0.92em;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.good { background: var(--good-bg); border: 1px solid #86efac; color: #14532d; }
+    .feedback.bad { background: var(--bad-bg); border: 1px solid #fca5a5; color: #7f1d1d; }
+    .feedback.hint { background: var(--warn-bg); border: 1px solid #fcd34d; color: #78350f; }
+
+    /* --- WARMUP TAB --- */
+    .timer-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      margin-bottom: 16px;
+    }
+    .timer-display {
+      font-size: 2.3em;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+      padding: 4px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.12);
+    }
+    .timer-display.urgent { background: #dc2626; color: #ffffff; }
+
+    .warmup-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .warmup-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .warmup-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .warmup-num {
+      display: inline-block;
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.8em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-right: 8px;
+    }
+
+    .warmup-q {
+      font-size: 1.05em;
+      font-weight: 600;
+      margin: 6px 0 0;
+    }
+
+    .warmup-sol {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      background: var(--accent-bg);
+      border: 1px solid #5eead4;
+      color: #134e4a;
+      display: none;
+    }
+    .warmup-sol.open { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Funktionen verschieben – 9. Schulstufe</h1>
+      <p>Grundfunktionen x³, |x|, 1/x, √x &amp; x² entlang der x- und y-Achse</p>
+    </div>
+    <div class="header-controls">
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="explore">🔍 Entdecken</button>
+        <button class="tab-btn" data-tab="practice">🎯 Üben &amp; Prüfen</button>
+        <button class="tab-btn" data-tab="warmup">⚡ 5-Min-Warm-up</button>
+      </div>
+      <button class="board-toggle" id="boardModeBtn" title="Größere Schrift fürs Smartboard/Beamer">🖥️ Tafelmodus</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================================================== -->
+    <!-- TAB 1: ENTDECKEN (SMARTBOARD)                         -->
+    <!-- ===================================================== -->
+    <section id="tab-explore" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="fn-pills" id="exploreFnPills">
+            <button class="pill active" data-fn="cubic">f(x) = x³</button>
+            <button class="pill" data-fn="abs">f(x) = |x|</button>
+            <button class="pill" data-fn="inv">f(x) = 1/x</button>
+            <button class="pill" data-fn="sqrt">f(x) = √x</button>
+            <button class="pill" data-fn="quad">f(x) = x²</button>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="exploreCanvas"></canvas>
+            <div class="canvas-hint">Tipp: Merkpunkt direkt mit Maus/Finger ziehen!</div>
+          </div>
+          <div class="check-row">
+            <label><input type="checkbox" id="chkBase" checked /> Grundfunktion f(x) gestrichelt</label>
+            <label><input type="checkbox" id="chkArrows" checked /> Verschiebungspfeile</label>
+            <label><input type="checkbox" id="chkSnapHalf" /> 0,5-Schritte erlauben</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Aktuelle Funktionsgleichung</h2>
+          <div class="formula-box">
+            <div class="formula-main" id="exploreFormula"></div>
+            <div class="formula-sub" id="exploreFormulaNote"></div>
+          </div>
+
+          <div class="slider-group x-grp">
+            <div class="slider-head">
+              <span class="cx">x-Verschiebung (innen): c = <span id="valC">2</span></span>
+              <span id="dirC" class="cx">2 nach rechts</span>
+            </div>
+            <div class="slider-row">
+              <button class="step-btn" id="cMinus">−</button>
+              <input type="range" id="sliderC" min="-5" max="5" step="1" value="2" />
+              <button class="step-btn" id="cPlus">+</button>
+            </div>
+          </div>
+
+          <div class="slider-group y-grp">
+            <div class="slider-head">
+              <span class="cy">y-Verschiebung (außen): d = <span id="valD">−1</span></span>
+              <span id="dirD" class="cy">1 nach unten</span>
+            </div>
+            <div class="slider-row">
+              <button class="step-btn" id="dMinus">−</button>
+              <input type="range" id="sliderD" min="-5" max="5" step="1" value="-1" />
+              <button class="step-btn" id="dPlus">+</button>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" id="btnReset">↺ Zurück auf (0 | 0)</button>
+            <button class="btn blue" id="btnRandom">🎲 Zufällige Verschiebung</button>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-tile">
+              <span class="lbl" id="lblMerk">Merkpunkt</span>
+              <span class="val" id="valMerk">(2 | −1)</span>
+            </div>
+            <div class="info-tile">
+              <span class="lbl">Definitionsmenge D</span>
+              <span class="val" id="valDom">ℝ</span>
+            </div>
+            <div class="info-tile">
+              <span class="lbl">Wertemenge W</span>
+              <span class="val" id="valRng">ℝ</span>
+            </div>
+            <div class="info-tile">
+              <span class="lbl">Besonderheit</span>
+              <span class="val" id="valSpec">—</span>
+            </div>
+          </div>
+
+          <details class="val-table">
+            <summary>📊 Wertetabelle anzeigen (Warum wirkt das Vorzeichen innen umgekehrt?)</summary>
+            <table class="wt" id="valTable"></table>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 2: ÜBEN & PRÜFEN                                  -->
+    <!-- ===================================================== -->
+    <section id="tab-practice" class="panel">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="practice-bar">
+          <div class="fn-pills" id="levelPills" style="margin-bottom:0;">
+            <button class="pill active" data-lvl="1">★ Basis</button>
+            <button class="pill" data-lvl="2">★★ Standard</button>
+            <button class="pill" data-lvl="3">★★★ Profi</button>
+          </div>
+          <div class="fn-pills" id="modePills" style="margin-bottom:0;">
+            <button class="pill active" data-pmode="mix">Gemischt</button>
+            <button class="pill" data-pmode="read">Graph ablesen</button>
+            <button class="pill" data-pmode="move">Graph verschieben</button>
+          </div>
+          <div class="score-badges">
+            <span class="badge good">✓ Richtig: <span id="scoreRight">0</span> / <span id="scoreTotal">0</span></span>
+            <span class="badge streak">🔥 Serie: <span id="scoreStreak">0</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="canvas-wrap">
+            <canvas id="practiceCanvas"></canvas>
+            <div class="canvas-hint" id="practiceCanvasHint">Lies den Merkpunkt im Koordinatensystem ab.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 id="practiceHeading">Aufgabe</h2>
+          <div class="task-prompt" id="practicePrompt"></div>
+
+          <!-- Modus: Ablesen (Multiple Choice) -->
+          <div id="readArea">
+            <div class="choice-grid" id="choiceGrid"></div>
+          </div>
+
+          <!-- Modus: Verschieben -->
+          <div id="moveArea" style="display:none;">
+            <div class="formula-box" style="margin-bottom:10px;">
+              <div class="formula-main" id="targetFormula"></div>
+              <div class="formula-sub">Ziehe den grünen Merkpunkt im Koordinatensystem oder nutze die Pfeile:</div>
+            </div>
+            <div class="dpad">
+              <div></div>
+              <button id="mvUp" title="Nach oben">↑</button>
+              <div></div>
+              <button id="mvLeft" title="Nach links">←</button>
+              <div class="center-pos" id="userPosLabel">(0|0)</div>
+              <button id="mvRight" title="Nach rechts">→</button>
+              <div></div>
+              <button id="mvDown" title="Nach unten">↓</button>
+              <div></div>
+            </div>
+            <div class="btn-row" style="justify-content:center;">
+              <button class="btn primary" id="btnCheckMove">✓ Position prüfen</button>
+              <button class="btn" id="btnResetMove">↺ Zurück auf (0|0)</button>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn warn" id="btnHint">💡 Hinweis anzeigen</button>
+            <button class="btn blue" id="btnNextTask">Nächste Aufgabe →</button>
+          </div>
+
+          <div class="feedback hint" id="hintBox"></div>
+          <div class="feedback" id="feedbackBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 3: 5-MINUTEN-WARM-UP                              -->
+    <!-- ===================================================== -->
+    <section id="tab-warmup" class="panel">
+      <div class="timer-banner">
+        <div>
+          <strong style="font-size:1.1em;">⚡ 5-Minuten-Stundeneinstieg</strong>
+          <div style="font-size:0.85em; color:#cbd5e1;">5 Blitzaufgaben für die ganze Klasse – danach gemeinsam Schritt für Schritt aufdecken</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div class="timer-display" id="timerDisplay">05:00</div>
+          <button class="btn primary" id="timerStart">▶ Start</button>
+          <button class="btn" id="timerPause">⏸ Pause</button>
+          <button class="btn" id="timerReset">↺ 5:00</button>
+          <button class="btn warn" id="warmupRefresh">🎲 Neue 5 Aufgaben</button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="justify-content:flex-end; margin-top:0;">
+        <button class="btn" id="warmupShowAll">Alle Lösungen aufdecken</button>
+        <button class="btn" id="warmupHideAll">Alle Lösungen verbergen</button>
+      </div>
+
+      <div class="warmup-list" id="warmupList"></div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // GRUNDDEFINITIONEN DER FUNKTIONEN
+    // =========================================================================
+    const FUNCTIONS = {
+      cubic: {
+        name: "Kubische Funktion",
+        short: "x³",
+        merkName: "Wendepunkt",
+        eval: (u) => u * u * u,
+        domain: (c) => "ℝ",
+        range: (d) => "ℝ",
+        spec: (c, d) => "S-Kurve symmetrisch zu (" + fmtNum(c) + " | " + fmtNum(d) + ")"
+      },
+      abs: {
+        name: "Betragsfunktion",
+        short: "|x|",
+        merkName: "Knickpunkt",
+        eval: (u) => Math.abs(u),
+        domain: (c) => "ℝ",
+        range: (d) => "[" + fmtNum(d) + "; ∞)",
+        spec: (c, d) => "V-Spitze bei (" + fmtNum(c) + " | " + fmtNum(d) + ")"
+      },
+      inv: {
+        name: "Hyperbel (indirekte Prop.)",
+        short: "1/x",
+        merkName: "Asymptoten-Kreuz",
+        eval: (u) => (Math.abs(u) < 1e-6 ? NaN : 1 / u),
+        domain: (c) => "ℝ \\ {" + fmtNum(c) + "}",
+        range: (d) => "ℝ \\ {" + fmtNum(d) + "}",
+        spec: (c, d) => "Polstelle x = " + fmtNum(c) + ", Asymp. y = " + fmtNum(d)
+      },
+      sqrt: {
+        name: "Wurzelfunktion",
+        short: "√x",
+        merkName: "Startpunkt",
+        eval: (u) => (u < -1e-9 ? NaN : Math.sqrt(Math.max(0, u))),
+        domain: (c) => "[" + fmtNum(c) + "; ∞)",
+        range: (d) => "[" + fmtNum(d) + "; ∞)",
+        spec: (c, d) => "Startet bei (" + fmtNum(c) + " | " + fmtNum(d) + ")"
+      },
+      quad: {
+        name: "Quadratische Funktion",
+        short: "x²",
+        merkName: "Scheitelpunkt",
+        eval: (u) => u * u,
+        domain: (c) => "ℝ",
+        range: (d) => "[" + fmtNum(d) + "; ∞)",
+        spec: (c, d) => "Normalparabel, Scheitel (" + fmtNum(c) + " | " + fmtNum(d) + ")"
+      }
+    };
+
+    function fmtNum(n) {
+      const r = Math.round(n * 100) / 100;
+      if (Object.is(r, -0) || r === 0) return "0";
+      const s = String(Math.abs(r)).replace(".", ",");
+      return r < 0 ? "−" + s : s;
+    }
+
+    function fmtAbs(n) {
+      return String(Math.round(Math.abs(n) * 100) / 100).replace(".", ",");
+    }
+
+    // Erzeugt schön formatiertes HTML für g(x) = f(x - c) + d
+    function buildFormulaHTML(fnKey, c, d, colored = true) {
+      const xSpan = (txt) => colored ? `<span class="cx">${txt}</span>` : txt;
+      const ySpan = (txt) => colored ? `<span class="cy">${txt}</span>` : txt;
+
+      let inner = "x";
+      if (c > 0) inner = `x ${xSpan("− " + fmtAbs(c))}`;
+      else if (c < 0) inner = `x ${xSpan("+ " + fmtAbs(c))}`;
+
+      let core = "";
+      if (fnKey === "cubic") {
+        core = c === 0 ? "x<sup>3</sup>" : `(${inner})<sup>3</sup>`;
+      } else if (fnKey === "quad") {
+        core = c === 0 ? "x<sup>2</sup>" : `(${inner})<sup>2</sup>`;
+      } else if (fnKey === "abs") {
+        core = `|${inner}|`;
+      } else if (fnKey === "sqrt") {
+        core = `<span class="sqrt-wrap">√<span class="sqrt-rad">${inner}</span></span>`;
+      } else if (fnKey === "inv") {
+        core = `<span class="frac"><span class="frac-top">1</span><span class="frac-bot">${inner}</span></span>`;
+      }
+
+      let outer = "";
+      if (d > 0) outer = ` ${ySpan("+ " + fmtAbs(d))}`;
+      else if (d < 0) outer = ` ${ySpan("− " + fmtAbs(d))}`;
+
+      return `g(x) = ${core}${outer}`;
+    }
+
+    function describeShift(c, d) {
+      const parts = [];
+      if (c > 0) parts.push(`${fmtAbs(c)} nach rechts`);
+      else if (c < 0) parts.push(`${fmtAbs(c)} nach links`);
+      if (d > 0) parts.push(`${fmtAbs(d)} nach oben`);
+      else if (d < 0) parts.push(`${fmtAbs(d)} nach unten`);
+      return parts.length ? parts.join(" und ") : "keine Verschiebung (Grundfunktion)";
+    }
+
+    // =========================================================================
+    // CANVAS-ZEICHENENGINE (HIGH-DPI, SAUBERE ASYMPTOTEN & PFEILE)
+    // =========================================================================
+    function createPlotter(canvas) {
+      const RANGE = 6; // -6 .. +6
+      let size = 400;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        size = Math.max(260, Math.min(rect.width, rect.height));
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w: rect.width, h: rect.height };
+      }
+
+      function toCanvas(x, y, w, h) {
+        const pad = 28;
+        const usableW = w - 2 * pad;
+        const usableH = h - 2 * pad;
+        return {
+          px: pad + ((x + RANGE) / (2 * RANGE)) * usableW,
+          py: pad + ((RANGE - y) / (2 * RANGE)) * usableH
+        };
+      }
+
+      function fromCanvas(px, py, w, h) {
+        const pad = 28;
+        const usableW = w - 2 * pad;
+        const usableH = h - 2 * pad;
+        return {
+          x: ((px - pad) / usableW) * (2 * RANGE) - RANGE,
+          y: RANGE - ((py - pad) / usableH) * (2 * RANGE)
+        };
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, label, labelOffset) {
+        if (Math.hypot(x2 - x1, y2 - y1) < 4) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const head = 9;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+        ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+
+        if (label) {
+          ctx.font = "bold 13px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const mx = (x1 + x2) / 2 + (labelOffset?.dx || 0);
+          const my = (y1 + y2) / 2 + (labelOffset?.dy || 0);
+          ctx.fillStyle = "rgba(255,255,255,0.88)";
+          const tw = ctx.measureText(label).width + 8;
+          ctx.fillRect(mx - tw / 2, my - 10, tw, 18);
+          ctx.fillStyle = color;
+          ctx.fillText(label, mx, my);
+        }
+        ctx.restore();
+      }
+
+      function plotCurve(ctx, w, h, fnKey, c, d, style) {
+        const fn = FUNCTIONS[fnKey];
+        ctx.save();
+        ctx.strokeStyle = style.color;
+        ctx.lineWidth = style.width || 3;
+        if (style.dashed) ctx.setLineDash([7, 6]);
+
+        const steps = 600;
+        let started = false;
+        let prevY = null;
+
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const x = -RANGE + (i / steps) * (2 * RANGE);
+          const u = x - c;
+          if (fnKey === "inv" && Math.abs(u) < 0.04) {
+            started = false;
+            prevY = null;
+            continue;
+          }
+          const yVal = fn.eval(u);
+          if (!Number.isFinite(yVal)) {
+            started = false;
+            prevY = null;
+            continue;
+          }
+          const y = yVal + d;
+          if (y < -RANGE - 2 || y > RANGE + 2) {
+            started = false;
+            prevY = null;
+            continue;
+          }
+          if (prevY !== null && Math.abs(y - prevY) > 6) {
+            started = false;
+          }
+          const pt = toCanvas(x, y, w, h);
+          if (!started) {
+            ctx.moveTo(pt.px, pt.py);
+            started = true;
+          } else {
+            ctx.lineTo(pt.px, pt.py);
+          }
+          prevY = y;
+        }
+        ctx.stroke();
+
+        // Exakter Startpunkt bei sqrt
+        if (fnKey === "sqrt" && c >= -RANGE && c <= RANGE && d >= -RANGE && d <= RANGE) {
+          const sp = toCanvas(c, d, w, h);
+          ctx.setLineDash([]);
+          ctx.fillStyle = style.color;
+          ctx.beginPath();
+          ctx.arc(sp.px, sp.py, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function render(opts) {
+        const { ctx, w, h } = resize();
+        ctx.clearRect(0, 0, w, h);
+
+        // Raster
+        ctx.save();
+        for (let i = -RANGE; i <= RANGE; i++) {
+          const pV = toCanvas(i, 0, w, h);
+          const pH = toCanvas(0, i, w, h);
+          ctx.strokeStyle = i === 0 ? "#334155" : "#e2e8f0";
+          ctx.lineWidth = i === 0 ? 1.8 : 1;
+
+          ctx.beginPath();
+          ctx.moveTo(pV.px, 24);
+          ctx.lineTo(pV.px, h - 24);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(24, pH.py);
+          ctx.lineTo(w - 24, pH.py);
+          ctx.stroke();
+        }
+
+        // Achsenpfeile & Beschriftung
+        const orig = toCanvas(0, 0, w, h);
+        ctx.fillStyle = "#334155";
+        ctx.font = "12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let i = -RANGE + 1; i <= RANGE - 1; i++) {
+          if (i === 0) continue;
+          const p = toCanvas(i, 0, w, h);
+          ctx.fillText(fmtNum(i), p.px, orig.py + 5);
+        }
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let i = -RANGE + 1; i <= RANGE - 1; i++) {
+          if (i === 0) continue;
+          const p = toCanvas(0, i, w, h);
+          ctx.fillText(fmtNum(i), orig.px - 6, p.py);
+        }
+        ctx.font = "bold 14px Segoe UI, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText("x", w - 10, orig.py - 12);
+        ctx.textAlign = "left";
+        ctx.fillText("y", orig.px + 8, 16);
+        ctx.restore();
+
+        // Grundfunktion gestrichelt
+        if (opts.showBase) {
+          plotCurve(ctx, w, h, opts.fnKey, 0, 0, { color: "#94a3b8", width: 2.2, dashed: true });
+        }
+
+        // Asymptoten bei 1/x
+        if (opts.fnKey === "inv") {
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 1.6;
+          const pxC = toCanvas(opts.c, 0, w, h).px;
+          const pyD = toCanvas(0, opts.d, w, h).py;
+          ctx.strokeStyle = "rgba(29, 78, 216, 0.55)";
+          ctx.beginPath(); ctx.moveTo(pxC, 24); ctx.lineTo(pxC, h - 24); ctx.stroke();
+          ctx.strokeStyle = "rgba(194, 65, 12, 0.55)";
+          ctx.beginPath(); ctx.moveTo(24, pyD); ctx.lineTo(w - 24, pyD); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Optional zweiter Graph (z. B. Zielgraph beim Prüf-Feedback)
+        if (opts.ghostTarget) {
+          plotCurve(ctx, w, h, opts.fnKey, opts.ghostTarget.c, opts.ghostTarget.d, {
+            color: "rgba(21, 128, 61, 0.45)", width: 4, dashed: true
+          });
+        }
+
+        // Verschobene Funktion
+        plotCurve(ctx, w, h, opts.fnKey, opts.c, opts.d, {
+          color: opts.curveColor || "#0f766e", width: 3.4, dashed: false
+        });
+
+        // Verschiebungspfeile
+        if (opts.showArrows) {
+          const p0 = toCanvas(0, 0, w, h);
+          const pX = toCanvas(opts.c, 0, w, h);
+          const pXY = toCanvas(opts.c, opts.d, w, h);
+          if (opts.c !== 0) {
+            drawArrow(ctx, p0.px, p0.py, pX.px, pX.py, "#1d4ed8",
+              (opts.c > 0 ? "+" : "") + fmtNum(opts.c), { dx: 0, dy: opts.d >= 0 ? 15 : -15 });
+          }
+          if (opts.d !== 0) {
+            drawArrow(ctx, pX.px, pX.py, pXY.px, pXY.py, "#c2410c",
+              (opts.d > 0 ? "+" : "") + fmtNum(opts.d), { dx: opts.c >= 0 ? 22 : -22, dy: 0 });
+          }
+        }
+
+        // Merkpunkt hervorheben
+        const pm = toCanvas(opts.c, opts.d, w, h);
+        ctx.save();
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = opts.curveColor || "#0f766e";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(pm.px, pm.py, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (!opts.hidePointLabel) {
+          const lbl = `(${fmtNum(opts.c)} | ${fmtNum(opts.d)})`;
+          ctx.font = "bold 13px Segoe UI, sans-serif";
+          const tw = ctx.measureText(lbl).width + 10;
+          let lx = pm.px + 12;
+          let ly = pm.py - 22;
+          if (lx + tw > w - 10) lx = pm.px - tw - 12;
+          if (ly < 10) ly = pm.py + 12;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+          ctx.beginPath();
+          ctx.roundRect(lx, ly, tw, 22, 6);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(lbl, lx + 5, ly + 11);
+        }
+        ctx.restore();
+      }
+
+      return { render, fromCanvas, toCanvas };
+    }
+
+    // =========================================================================
+    // TAB-STEUERUNG & TAFELMODUS
+    // =========================================================================
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "explore") updateExplore();
+        if (btn.dataset.tab === "practice") renderPractice();
+      });
+    });
+
+    const boardModeBtn = document.getElementById("boardModeBtn");
+    boardModeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("board-mode");
+      boardModeBtn.classList.toggle("active");
+      setTimeout(() => { updateExplore(); renderPractice(); }, 50);
+    });
+
+    // =========================================================================
+    // TAB 1: ENTDECKEN
+    // =========================================================================
+    const exploreState = { fnKey: "cubic", c: 2, d: -1, showBase: true, showArrows: true, step: 1 };
+    const exploreCanvas = document.getElementById("exploreCanvas");
+    const explorePlot = createPlotter(exploreCanvas);
+
+    const sliderC = document.getElementById("sliderC");
+    const sliderD = document.getElementById("sliderD");
+
+    function updateExplore() {
+      const { fnKey, c, d, showBase, showArrows } = exploreState;
+      const fn = FUNCTIONS[fnKey];
+
+      sliderC.step = exploreState.step;
+      sliderD.step = exploreState.step;
+      sliderC.value = c;
+      sliderD.value = d;
+
+      document.getElementById("valC").textContent = fmtNum(c);
+      document.getElementById("valD").textContent = fmtNum(d);
+      document.getElementById("dirC").textContent = c === 0 ? "keine x-Verschiebung" : (c > 0 ? `${fmtAbs(c)} nach rechts` : `${fmtAbs(c)} nach links`);
+      document.getElementById("dirD").textContent = d === 0 ? "keine y-Verschiebung" : (d > 0 ? `${fmtAbs(d)} nach oben` : `${fmtAbs(d)} nach unten`);
+
+      document.getElementById("exploreFormula").innerHTML = buildFormulaHTML(fnKey, c, d, true);
+
+      let note = "";
+      if (c < 0) {
+        note = `Vorzeichenfalle: x − (${fmtNum(c)}) = x + ${fmtAbs(c)} → innen steht ein Plus, also nach LINKS!`;
+      } else if (c > 0) {
+        note = `Vorzeichenfalle: innen steht „x − ${fmtAbs(c)}“, das wird bei x = ${fmtAbs(c)} null → nach RECHTS!`;
+      } else {
+        note = `Nur Verschiebung entlang der y-Achse (oder Grundfunktion).`;
+      }
+      document.getElementById("exploreFormulaNote").textContent = note;
+
+      document.getElementById("lblMerk").textContent = fn.merkName;
+      document.getElementById("valMerk").textContent = `(${fmtNum(c)} | ${fmtNum(d)})`;
+      document.getElementById("valDom").textContent = fn.domain(c);
+      document.getElementById("valRng").textContent = fn.range(d);
+      document.getElementById("valSpec").textContent = fn.spec(c, d);
+
+      // Wertetabelle bauen
+      const xs = fnKey === "sqrt"
+        ? [c - 1, c, c + 1, c + 2, c + 4]
+        : [c - 2, c - 1, c, c + 1, c + 2];
+      let html = `<tr><th>x</th>${xs.map(x => `<th>${fmtNum(x)}</th>`).join("")}</tr>`;
+      html += `<tr><th>f(x) = ${fn.short}</th>${xs.map(x => {
+        const v = fn.eval(x);
+        return `<td>${Number.isFinite(v) ? fmtNum(v) : "n. d."}</td>`;
+      }).join("")}</tr>`;
+      html += `<tr><th>g(x)</th>${xs.map(x => {
+        const v = fn.eval(x - c);
+        return `<td><strong>${Number.isFinite(v) ? fmtNum(v + d) : "n. d."}</strong></td>`;
+      }).join("")}</tr>`;
+      document.getElementById("valTable").innerHTML = html;
+
+      explorePlot.render({ fnKey, c, d, showBase, showArrows, curveColor: "#0f766e" });
+    }
+
+    document.querySelectorAll("#exploreFnPills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#exploreFnPills .pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        exploreState.fnKey = btn.dataset.fn;
+        updateExplore();
+      });
+    });
+
+    sliderC.addEventListener("input", () => { exploreState.c = parseFloat(sliderC.value); updateExplore(); });
+    sliderD.addEventListener("input", () => { exploreState.d = parseFloat(sliderD.value); updateExplore(); });
+
+    function clampParam(v) { return Math.max(-5, Math.min(5, Math.round(v * 2) / 2)); }
+    document.getElementById("cMinus").addEventListener("click", () => { exploreState.c = clampParam(exploreState.c - exploreState.step); updateExplore(); });
+    document.getElementById("cPlus").addEventListener("click", () => { exploreState.c = clampParam(exploreState.c + exploreState.step); updateExplore(); });
+    document.getElementById("dMinus").addEventListener("click", () => { exploreState.d = clampParam(exploreState.d - exploreState.step); updateExplore(); });
+    document.getElementById("dPlus").addEventListener("click", () => { exploreState.d = clampParam(exploreState.d + exploreState.step); updateExplore(); });
+    document.getElementById("btnReset").addEventListener("click", () => { exploreState.c = 0; exploreState.d = 0; updateExplore(); });
+    document.getElementById("btnRandom").addEventListener("click", () => {
+      const vals = [-4, -3, -2, -1, 1, 2, 3, 4];
+      exploreState.c = vals[Math.floor(Math.random() * vals.length)];
+      exploreState.d = vals[Math.floor(Math.random() * vals.length)];
+      updateExplore();
+    });
+    document.getElementById("chkBase").addEventListener("change", (e) => { exploreState.showBase = e.target.checked; updateExplore(); });
+    document.getElementById("chkArrows").addEventListener("change", (e) => { exploreState.showArrows = e.target.checked; updateExplore(); });
+    document.getElementById("chkSnapHalf").addEventListener("change", (e) => {
+      exploreState.step = e.target.checked ? 0.5 : 1;
+      if (exploreState.step === 1) {
+        exploreState.c = Math.round(exploreState.c);
+        exploreState.d = Math.round(exploreState.d);
+      }
+      updateExplore();
+    });
+
+    // Drag & Drop auf Canvas (funktioniert mit Maus UND Touch/Smartboard)
+    function attachDrag(canvas, plotter, getStep, onMove, canDrag) {
+      let dragging = false;
+      function updateFromEvent(ev) {
+        const rect = canvas.getBoundingClientRect();
+        const pt = ev.touches ? ev.touches[0] : ev;
+        const coord = plotter.fromCanvas(pt.clientX - rect.left, pt.clientY - rect.top, rect.width, rect.height);
+        const step = getStep();
+        const c = Math.max(-5, Math.min(5, Math.round(coord.x / step) * step));
+        const d = Math.max(-5, Math.min(5, Math.round(coord.y / step) * step));
+        onMove(c, d);
+      }
+      canvas.addEventListener("pointerdown", (ev) => {
+        if (!canDrag()) return;
+        dragging = true;
+        canvas.classList.add("dragging");
+        canvas.setPointerCapture(ev.pointerId);
+        updateFromEvent(ev);
+      });
+      canvas.addEventListener("pointermove", (ev) => {
+        if (!dragging) return;
+        updateFromEvent(ev);
+      });
+      const stop = () => { dragging = false; canvas.classList.remove("dragging"); };
+      canvas.addEventListener("pointerup", stop);
+      canvas.addEventListener("pointercancel", stop);
+    }
+
+    attachDrag(exploreCanvas, explorePlot, () => exploreState.step, (c, d) => {
+      exploreState.c = c;
+      exploreState.d = d;
+      updateExplore();
+    }, () => true);
+
+    // =========================================================================
+    // TAB 2: ÜBEN & PRÜFEN
+    // =========================================================================
+    const practiceState = {
+      level: 1,
+      modePref: "mix",
+      scoreRight: 0,
+      scoreTotal: 0,
+      streak: 0,
+      task: null,
+      userC: 0,
+      userD: 0,
+      hintLevel: 0,
+      solved: false,
+      showTargetGhost: false
+    };
+
+    const practiceCanvas = document.getElementById("practiceCanvas");
+    const practicePlot = createPlotter(practiceCanvas);
+
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function newPracticeTask() {
+      const mainFns = ["cubic", "abs", "inv", "sqrt"];
+      const fnPool = practiceState.level === 3 ? [...mainFns, "quad"] : mainFns;
+      const fnKey = pick(fnPool);
+
+      let c = 0, d = 0;
+      const nonZero = [-4, -3, -2, -1, 1, 2, 3, 4];
+      if (practiceState.level === 1) {
+        if (Math.random() < 0.55) c = pick(nonZero);
+        else d = pick(nonZero);
+      } else if (practiceState.level === 2) {
+        c = pick(nonZero);
+        d = pick([-3, -2, -1, 1, 2, 3]);
+      } else {
+        const vals = [-4, -3.5, -3, -2.5, -2, -1.5, -1, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+        c = pick(vals);
+        d = pick([-3.5, -3, -2.5, -2, -1.5, -1, 1, 1.5, 2, 2.5, 3, 3.5]);
+      }
+
+      const type = practiceState.modePref === "mix"
+        ? (Math.random() < 0.5 ? "read" : "move")
+        : practiceState.modePref;
+
+      practiceState.task = { fnKey, c, d, type };
+      practiceState.userC = 0;
+      practiceState.userD = 0;
+      practiceState.hintLevel = 0;
+      practiceState.solved = false;
+      practiceState.showTargetGhost = false;
+
+      document.getElementById("hintBox").className = "feedback hint";
+      document.getElementById("hintBox").textContent = "";
+      document.getElementById("feedbackBox").className = "feedback";
+      document.getElementById("feedbackBox").textContent = "";
+
+      const fn = FUNCTIONS[fnKey];
+      if (type === "read") {
+        document.getElementById("practiceHeading").textContent = "Aufgabe: Funktionsterm ablesen";
+        document.getElementById("practicePrompt").innerHTML =
+          `Welcher Funktionsterm gehört zum farbigen Graphen (Grundfunktion <strong>f(x) = ${fn.short}</strong>)?`;
+        document.getElementById("practiceCanvasHint").textContent =
+          `Tipp: Suche zuerst den ${fn.merkName}!`;
+        document.getElementById("readArea").style.display = "block";
+        document.getElementById("moveArea").style.display = "none";
+        buildChoices(fnKey, c, d);
+      } else {
+        document.getElementById("practiceHeading").textContent = "Aufgabe: Graph richtig verschieben";
+        document.getElementById("practicePrompt").innerHTML =
+          `Verschiebe die Grundfunktion <strong>f(x) = ${fn.short}</strong> so, dass sie genau zum Term passt!`;
+        document.getElementById("practiceCanvasHint").textContent =
+          "Merkpunkt im Koordinatensystem ziehen oder Pfeile nutzen!";
+        document.getElementById("readArea").style.display = "none";
+        document.getElementById("moveArea").style.display = "block";
+        document.getElementById("targetFormula").innerHTML = buildFormulaHTML(fnKey, c, d, false);
+        document.getElementById("btnCheckMove").disabled = false;
+      }
+      renderPractice();
+    }
+
+    function buildChoices(fnKey, c, d) {
+      const candidates = [{ c, d, tag: "correct" }];
+      const traps = [
+        { c: -c, d, tag: "x-sign" },
+        { c, d: -d, tag: "y-sign" },
+        { c: -c, d: -d, tag: "both-sign" },
+        { c: d, d: c, tag: "swap" },
+        { c: c + (c >= 0 ? -1 : 1), d, tag: "shift" },
+        { c, d: d + (d >= 0 ? -1 : 1), tag: "shift" }
+      ];
+      for (const t of traps) {
+        if (candidates.length >= 4) break;
+        if (!candidates.some((x) => x.c === t.c && x.d === t.d)) {
+          candidates.push(t);
+        }
+      }
+      // Mischen
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+
+      const grid = document.getElementById("choiceGrid");
+      grid.innerHTML = "";
+      candidates.forEach((opt) => {
+        const b = document.createElement("button");
+        b.className = "choice-btn";
+        b.innerHTML = buildFormulaHTML(fnKey, opt.c, opt.d, false);
+        b.addEventListener("click", () => handleChoiceClick(b, opt));
+        grid.appendChild(b);
+      });
+    }
+
+    function updateScoreUI() {
+      document.getElementById("scoreRight").textContent = practiceState.scoreRight;
+      document.getElementById("scoreTotal").textContent = practiceState.scoreTotal;
+      document.getElementById("scoreStreak").textContent = practiceState.streak;
+    }
+
+    function handleChoiceClick(btn, opt) {
+      if (practiceState.solved) return;
+      practiceState.solved = true;
+      practiceState.scoreTotal++;
+      const fb = document.getElementById("feedbackBox");
+      const { fnKey, c, d } = practiceState.task;
+      const fn = FUNCTIONS[fnKey];
+
+      document.querySelectorAll("#choiceGrid .choice-btn").forEach((b) => (b.disabled = true));
+
+      if (opt.tag === "correct") {
+        btn.classList.add("correct");
+        practiceState.scoreRight++;
+        practiceState.streak++;
+        fb.className = "feedback show good";
+        fb.innerHTML = `<strong>Perfekt!</strong> Der ${fn.merkName} liegt bei <strong>(${fmtNum(c)} | ${fmtNum(d)})</strong> (${describeShift(c, d)}).`;
+      } else {
+        btn.classList.add("wrong");
+        practiceState.streak = 0;
+        let reason = "";
+        if (opt.tag === "x-sign") {
+          reason = "Achtung Vorzeichenfalle bei der x-Achse! Innen beim x wirkt das Vorzeichen genau umgekehrt.";
+        } else if (opt.tag === "y-sign") {
+          reason = "Schau nochmal auf das Vorzeichen ganz hinten: +d geht nach oben, −d nach unten.";
+        } else if (opt.tag === "swap") {
+          reason = "Du hast x- und y-Verschiebung vertauscht: innen beim x ist waagrecht, außen am Ende ist senkrecht.";
+        } else {
+          reason = `Lies zuerst den ${fn.merkName} (${fmtNum(c)} | ${fmtNum(d)}) ab und setze ihn in f(x − c) + d ein.`;
+        }
+        fb.className = "feedback show bad";
+        fb.innerHTML = `<strong>Knapp daneben!</strong> ${reason}<br>Richtig ist: <strong>${buildFormulaHTML(fnKey, c, d, true)}</strong>`;
+      }
+      updateScoreUI();
+      renderPractice();
+    }
+
+    function renderPractice() {
+      if (!practiceState.task) return;
+      const { fnKey, c, d, type } = practiceState.task;
+      if (type === "read") {
+        practicePlot.render({
+          fnKey, c, d,
+          showBase: true,
+          showArrows: practiceState.solved,
+          hidePointLabel: !practiceState.solved,
+          curveColor: "#1d4ed8"
+        });
+      } else {
+        document.getElementById("userPosLabel").textContent =
+          `(${fmtNum(practiceState.userC)}|${fmtNum(practiceState.userD)})`;
+        practicePlot.render({
+          fnKey,
+          c: practiceState.userC,
+          d: practiceState.userD,
+          showBase: true,
+          showArrows: true,
+          curveColor: practiceState.solved && !practiceState.showTargetGhost ? "#15803d" : "#0f766e",
+          ghostTarget: practiceState.showTargetGhost ? { c, d } : null
+        });
+      }
+    }
+
+    function moveUser(dx, dy) {
+      if (!practiceState.task || practiceState.task.type !== "move" || practiceState.solved) return;
+      const step = practiceState.level === 3 ? 0.5 : 1;
+      practiceState.userC = Math.max(-5, Math.min(5, Math.round((practiceState.userC + dx * step) * 2) / 2));
+      practiceState.userD = Math.max(-5, Math.min(5, Math.round((practiceState.userD + dy * step) * 2) / 2));
+      renderPractice();
+    }
+
+    document.getElementById("mvLeft").addEventListener("click", () => moveUser(-1, 0));
+    document.getElementById("mvRight").addEventListener("click", () => moveUser(1, 0));
+    document.getElementById("mvUp").addEventListener("click", () => moveUser(0, 1));
+    document.getElementById("mvDown").addEventListener("click", () => moveUser(0, -1));
+    document.getElementById("btnResetMove").addEventListener("click", () => {
+      if (practiceState.solved) return;
+      practiceState.userC = 0; practiceState.userD = 0; renderPractice();
+    });
+
+    attachDrag(
+      practiceCanvas,
+      practicePlot,
+      () => (practiceState.level === 3 ? 0.5 : 1),
+      (c, d) => { practiceState.userC = c; practiceState.userD = d; renderPractice(); },
+      () => practiceState.task && practiceState.task.type === "move" && !practiceState.solved
+    );
+
+    document.getElementById("btnCheckMove").addEventListener("click", () => {
+      if (!practiceState.task || practiceState.solved) return;
+      const { fnKey, c, d } = practiceState.task;
+      const uC = practiceState.userC, uD = practiceState.userD;
+      const fb = document.getElementById("feedbackBox");
+      practiceState.scoreTotal++;
+
+      if (Math.abs(uC - c) < 1e-6 && Math.abs(uD - d) < 1e-6) {
+        practiceState.solved = true;
+        practiceState.scoreRight++;
+        practiceState.streak++;
+        document.getElementById("btnCheckMove").disabled = true;
+        fb.className = "feedback show good";
+        fb.innerHTML = `<strong>Volltreffer!</strong> Du hast genau um <strong>${describeShift(c, d)}</strong> verschoben.`;
+      } else {
+        practiceState.streak = 0;
+        let tip = "";
+        if (Math.abs(uC + c) < 1e-6 && c !== 0 && Math.abs(uD - d) < 1e-6) {
+          tip = "Vorzeichenfalle erwischt! Du hast genau in die falsche x-Richtung verschoben – prüfe, wann der Ausdruck innen 0 wird.";
+        } else if (Math.abs(uC - d) < 1e-6 && Math.abs(uD - c) < 1e-6) {
+          tip = "x- und y-Verschiebung wurden vertauscht! Innen beim x = waagrecht, außen am Ende = senkrecht.";
+        } else {
+          tip = `Aktuell ist dein Merkpunkt bei (${fmtNum(uC)} | ${fmtNum(uD)}). Verschiebe ihn noch einmal oder hol dir einen Hinweis!`;
+        }
+        practiceState.showTargetGhost = false;
+        fb.className = "feedback show bad";
+        fb.innerHTML = `<strong>Noch nicht ganz!</strong> ${tip}`;
+      }
+      updateScoreUI();
+      renderPractice();
+    });
+
+    document.getElementById("btnHint").addEventListener("click", () => {
+      if (!practiceState.task) return;
+      const { fnKey, c, d, type } = practiceState.task;
+      const fn = FUNCTIONS[fnKey];
+      const hb = document.getElementById("hintBox");
+      practiceState.hintLevel++;
+      hb.className = "feedback show hint";
+      if (practiceState.hintLevel === 1) {
+        hb.innerHTML = type === "read"
+          ? `<strong>Hinweis 1:</strong> Suche den ${fn.merkName} des farbigen Graphen. Er liegt bei <strong>x = ${fmtNum(c)}</strong> und <strong>y = ${fmtNum(d)}</strong>.`
+          : `<strong>Hinweis 1:</strong> Frage dich zuerst: Für welches x wird der Ausdruck innen gleich 0? Genau dort liegt dein neuer ${fn.merkName}!`;
+      } else {
+        hb.innerHTML = `<strong>Hinweis 2:</strong> Die Verschiebung lautet <strong>${describeShift(c, d)}</strong> → der ${fn.merkName} liegt bei <strong>(${fmtNum(c)} | ${fmtNum(d)})</strong>.`;
+        if (type === "move") {
+          practiceState.showTargetGhost = true;
+          renderPractice();
+        }
+      }
+    });
+
+    document.getElementById("btnNextTask").addEventListener("click", newPracticeTask);
+
+    document.querySelectorAll("#levelPills .pill").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#levelPills .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        practiceState.level = parseInt(b.dataset.lvl, 10);
+        newPracticeTask();
+      });
+    });
+
+    document.querySelectorAll("#modePills .pill").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#modePills .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        practiceState.modePref = b.dataset.pmode;
+        newPracticeTask();
+      });
+    });
+
+    // =========================================================================
+    // TAB 3: 5-MINUTEN-WARM-UP & TIMER
+    // =========================================================================
+    let timerSec = 300;
+    let timerId = null;
+
+    function updateTimerUI() {
+      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
+      const s = String(timerSec % 60).padStart(2, "0");
+      const disp = document.getElementById("timerDisplay");
+      disp.textContent = `${m}:${s}`;
+      disp.classList.toggle("urgent", timerSec <= 60);
+    }
+
+    document.getElementById("timerStart").addEventListener("click", () => {
+      if (timerId) return;
+      timerId = setInterval(() => {
+        if (timerSec > 0) { timerSec--; updateTimerUI(); }
+        else { clearInterval(timerId); timerId = null; }
+      }, 1000);
+    });
+    document.getElementById("timerPause").addEventListener("click", () => {
+      clearInterval(timerId); timerId = null;
+    });
+    document.getElementById("timerReset").addEventListener("click", () => {
+      clearInterval(timerId); timerId = null; timerSec = 300; updateTimerUI();
+    });
+
+    function generateWarmup() {
+      const nz = [-4, -3, -2, -1, 1, 2, 3, 4];
+      const f1 = pick(["cubic", "abs", "sqrt", "inv"]);
+      const c1 = pick(nz), d1 = pick(nz);
+
+      const f2 = pick(["cubic", "abs", "sqrt", "inv"].filter(x => x !== f1));
+      const c2 = pick(nz), d2 = pick(nz);
+
+      const c3 = pick([-4, -3, -2, 2, 3, 4]), d3 = pick([-3, -2, 1, 2, 3]);
+      const useInv = Math.random() < 0.5;
+
+      const c4 = pick([2, 3, 4]);
+      const d4 = pick([-2, -1, 1, 2, 3]);
+      const f4 = pick(["sqrt", "abs", "cubic"]);
+
+      const c5a = pick([-3, -2, -1]), d5a = pick([-2, -1, 1]);
+      const c5b = pick([1, 2, 3]), d5b = pick([2, 3, 4]);
+
+      const items = [
+        {
+          tag: "1 · Term → Beschreibung",
+          q: `Beschreibe in Worten, wie der Graph von ${buildFormulaHTML(f1, c1, d1, false)} aus f(x) = ${FUNCTIONS[f1].short} entsteht.`,
+          sol: `Verschiebung um <strong>${describeShift(c1, d1)}</strong>. Der ${FUNCTIONS[f1].merkName} wandert nach <strong>(${fmtNum(c1)} | ${fmtNum(d1)})</strong>.`
+        },
+        {
+          tag: "2 · Text → Term (Vorzeichenfalle!)",
+          q: `Die Grundfunktion f(x) = ${FUNCTIONS[f2].short} wird um <strong>${describeShift(c2, d2)}</strong> verschoben. Schreibe g(x) an!`,
+          sol: `<strong>${buildFormulaHTML(f2, c2, d2, true)}</strong>`
+        },
+        {
+          tag: "3 · Definitionsmenge / Polstelle",
+          q: useInv
+            ? `Gib die Polstelle (Definitionslücke) und die waagrechte Asymptote von ${buildFormulaHTML("inv", c3, d3, false)} an.`
+            : `Gib die Definitionsmenge D und die Wertemenge W von ${buildFormulaHTML("sqrt", c3, d3, false)} an.`,
+          sol: useInv
+            ? `Polstelle bei <strong>x = ${fmtNum(c3)}</strong> (also D = ℝ \\ {${fmtNum(c3)}}), waagrechte Asymptote <strong>y = ${fmtNum(d3)}</strong>.`
+            : `Startpunkt bei (${fmtNum(c3)} | ${fmtNum(d3)}) → <strong>D = [${fmtNum(c3)}; ∞)</strong> und <strong>W = [${fmtNum(d3)}; ∞)</strong>.`
+        },
+        {
+          tag: "4 · Richtig oder falsch?",
+          q: `Behauptung: „Der Graph von ${buildFormulaHTML(f4, -c4, d4, false)} ist gegenüber ${FUNCTIONS[f4].short} um ${c4} nach <strong>rechts</strong> verschoben.“ Stimmt das?`,
+          sol: `<strong>Falsch!</strong> Innen steht „x + ${c4}“. Das wird bei x = −${c4} null → der Graph ist um ${c4} nach <strong>links</strong> verschoben!`
+        },
+        {
+          tag: "5 · Mini-Challenge (Doppel-Verschiebung)",
+          q: `Wie verschiebst du ${buildFormulaHTML("abs", c5a, d5a, false)}, damit ${buildFormulaHTML("abs", c5b, d5b, false)} entsteht?`,
+          sol: `Knickpunkt wandert von (${fmtNum(c5a)} | ${fmtNum(d5a)}) nach (${fmtNum(c5b)} | ${fmtNum(d5b)}): also <strong>${fmtAbs(c5b - c5a)} nach rechts</strong> und <strong>${fmtAbs(d5b - d5a)} nach oben</strong>.`
+        }
+      ];
+
+      const list = document.getElementById("warmupList");
+      list.innerHTML = "";
+      items.forEach((it, idx) => {
+        const div = document.createElement("div");
+        div.className = "warmup-item";
+        div.innerHTML = `
+          <div class="warmup-head">
+            <div>
+              <span class="warmup-num">${it.tag}</span>
+              <div class="warmup-q">${it.q}</div>
+            </div>
+            <button class="btn" data-toggle-sol="${idx}">👁 Lösung aufdecken</button>
+          </div>
+          <div class="warmup-sol" id="wsol-${idx}">${it.sol}</div>
+        `;
+        list.appendChild(div);
+      });
+
+      list.querySelectorAll("[data-toggle-sol]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const box = document.getElementById("wsol-" + btn.dataset.toggleSol);
+          const open = box.classList.toggle("open");
+          btn.textContent = open ? "🙈 Verbergen" : "👁 Lösung aufdecken";
+        });
+      });
+    }
+
+    document.getElementById("warmupRefresh").addEventListener("click", generateWarmup);
+    document.getElementById("warmupShowAll").addEventListener("click", () => {
+      document.querySelectorAll(".warmup-sol").forEach((el) => el.classList.add("open"));
+      document.querySelectorAll("[data-toggle-sol]").forEach((b) => (b.textContent = "🙈 Verbergen"));
+    });
+    document.getElementById("warmupHideAll").addEventListener("click", () => {
+      document.querySelectorAll(".warmup-sol").forEach((el) => el.classList.remove("open"));
+      document.querySelectorAll("[data-toggle-sol]").forEach((b) => (b.textContent = "👁 Lösung aufdecken"));
+    });
+
+    // =========================================================================
+    // START
+    // =========================================================================
+    window.addEventListener("resize", () => { updateExplore(); renderPractice(); });
+    updateExplore();
+    newPracticeTask();
+    generateWarmup();
+    updateTimerUI();
+  </script>
+</body>
+</html>
