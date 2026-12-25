@@ -306,9 +306,10 @@
 
     .math-inline {
       display: inline-flex;
-      align-items: baseline;
+      align-items: center;
       white-space: nowrap;
       font-family: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+      line-height: 1.15;
     }
 
     .math-inline sup {
@@ -332,14 +333,20 @@
     .frac {
       display: inline-flex;
       flex-direction: column;
-      align-items: center;
+      align-items: stretch;
+      text-align: center;
       vertical-align: middle;
-      margin: 0 3px;
+      margin: 0 5px;
       line-height: 1.08;
-      font-size: 0.9em;
+      font-size: 0.84em;
     }
-    .frac-top { border-bottom: 2px solid currentColor; padding: 0 6px 2px; }
-    .frac-bot { padding: 2px 6px 0; }
+    .frac-top {
+      border-bottom: 2px solid currentColor;
+      padding: 0 6px 3px;
+    }
+    .frac-bot {
+      padding: 3px 6px 0;
+    }
 
     .sqrt-wrap {
       display: inline-flex;
@@ -992,17 +999,17 @@
       else if (c < 0) inner = `x&nbsp;${xSpan("+&nbsp;" + fmtAbs(c))}`;
 
       let core = "";
-      if (fnKey === "cubic") core = c === 0 ? "x<sup>3</sup>" : `(${inner})<sup>3</sup>`;
-      else if (fnKey === "quad") core = c === 0 ? "x<sup>2</sup>" : `(${inner})<sup>2</sup>`;
-      else if (fnKey === "abs") core = `|${inner}|`;
+      if (fnKey === "cubic") core = c === 0 ? "<span>x<sup>3</sup></span>" : `<span>(${inner})<sup>3</sup></span>`;
+      else if (fnKey === "quad") core = c === 0 ? "<span>x<sup>2</sup></span>" : `<span>(${inner})<sup>2</sup></span>`;
+      else if (fnKey === "abs") core = `<span>|${inner}|</span>`;
       else if (fnKey === "sqrt") core = `<span class="sqrt-wrap"><span class="sqrt-sign">√</span><span class="sqrt-rad">${inner}</span></span>`;
       else if (fnKey === "inv") core = `<span class="frac"><span class="frac-top">1</span><span class="frac-bot">${inner}</span></span>`;
 
       let outer = "";
-      if (d > 0) outer = `&nbsp;${ySpan("+ " + fmtAbs(d))}`;
-      else if (d < 0) outer = `&nbsp;${ySpan("− " + fmtAbs(d))}`;
+      if (d > 0) outer = `<span>&nbsp;${ySpan("+&nbsp;" + fmtAbs(d))}</span>`;
+      else if (d < 0) outer = `<span>&nbsp;${ySpan("−&nbsp;" + fmtAbs(d))}</span>`;
 
-      return `<span class="math-inline">g(x)&nbsp;=&nbsp;${core}${outer}</span>`;
+      return `<span class="math-inline"><span>g(x)&nbsp;=&nbsp;</span>${core}${outer}</span>`;
     }
 
     function describeShift(c, d) {
