@@ -153,9 +153,7 @@
       align-items: start;
     }
 
-    @media (max-width: 980px) {
-      .workspace-grid { grid-template-columns: 1fr; }
-    }
+    .mobile-formula-bar { display: none; }
 
     .card {
       background: var(--surface);
@@ -211,10 +209,6 @@
       border-radius: 10px;
       overflow: hidden;
       background: #ffffff;
-    }
-
-    @media (max-width: 700px) {
-      .ggb-stage { height: 390px; }
     }
 
     .ggb-loading {
@@ -745,6 +739,77 @@
       display: none;
     }
     .warmup-sol.open { display: block; }
+
+    /* =====================================================================
+       MOBILE / HANDY-ANSICHT (<= 900px) — bewusst am Ende der CSS-Kaskade!
+       ===================================================================== */
+    @media (max-width: 900px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      /* Topbar auf Handy nicht sticky, damit voller Platz für Graph + Regler bleibt */
+      .topbar { position: static; }
+      .topbar-inner { padding: 7px 10px; gap: 6px; }
+      .brand h1 { font-size: 0.98rem; }
+      .brand p { display: none; }
+      .brand-bar { height: 20px; }
+      .board-btn { display: none; }
+      .nav-tabs { width: 100%; justify-content: space-between; }
+      .nav-tab { flex: 1; text-align: center; padding: 6px 6px; font-size: 0.82em; }
+
+      main { margin: 6px auto 28px; padding: 0 8px; }
+
+      /* GeoGebra-Bühne kompakt & oben angepinnt, während alle Regler darunter sichtbar sind */
+      .stage-card {
+        position: sticky;
+        top: 0;
+        z-index: 18;
+        padding: 7px 9px 8px;
+        border-radius: 0 0 12px 12px;
+        box-shadow: 0 4px 14px rgba(24, 34, 48, 0.12);
+      }
+      .stage-head { margin-bottom: 5px; gap: 5px; }
+      .pill { padding: 4px 9px; font-size: 0.8em; }
+      .ggb-stage { height: clamp(205px, 31vh, 260px); }
+      .stage-foot { margin-top: 5px; font-size: 0.74em; gap: 6px; }
+      .stage-foot .toggle-list { gap: 10px; }
+      .stage-foot .drag-tip { display: none; }
+
+      /* Kompakte Live-Formel direkt unter dem angepinnten Graphen */
+      .mobile-formula-bar {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        margin-top: 5px;
+        padding: 4px 8px;
+        background: var(--surface-soft);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--navy);
+        border-radius: 8px;
+        font-size: 1.05em;
+        font-weight: 700;
+        min-height: 34px;
+      }
+
+      /* Doppelte große Formel-Boxen am Handy ausblenden */
+      #side-explore .section-kicker,
+      #side-explore .formula-card,
+      #moveArea .formula-card { display: none; }
+
+      .card:not(.stage-card) { padding: 10px 10px; }
+      .param-box { padding: 7px 9px; margin-bottom: 6px; }
+      .param-head { font-size: 0.79em; margin-bottom: 3px; }
+      .quick-a { gap: 4px; margin-top: 5px; }
+      .chip { padding: 3px 6px; font-size: 0.73em; }
+      .mini-btn { width: 26px; height: 26px; }
+      .choice-grid { gap: 6px; margin: 7px 0; }
+      .choice-btn { min-height: 46px; padding: 7px 6px; font-size: 0.96em; }
+      .prompt-box { padding: 7px 9px; font-size: 0.83em; margin-bottom: 7px; }
+      .meta-strip { padding-bottom: 7px; margin-bottom: 7px; }
+      .transform-controls { padding: 8px 10px; gap: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -797,13 +862,15 @@
           <div id="ggb-element"></div>
         </div>
 
+        <div class="mobile-formula-bar" id="mobileFormulaBar"></div>
+
         <div class="stage-foot" id="exploreFoot">
           <div class="toggle-list">
             <label><input type="checkbox" id="chkBase" checked /> Grundfunktion f(x)</label>
-            <label><input type="checkbox" id="chkArrows" checked /> Verschiebungsvektoren</label>
-            <label><input type="checkbox" id="chkHalf" /> 0,5-Schritte (c, d)</label>
+            <label><input type="checkbox" id="chkArrows" checked /> Vektoren</label>
+            <label><input type="checkbox" id="chkHalf" /> 0,5-Schritte</label>
           </div>
-          <span>Merkpunkt <strong>M</strong> direkt in GeoGebra ziehen</span>
+          <span class="drag-tip">Merkpunkt <strong>M</strong> direkt in GeoGebra ziehen</span>
         </div>
       </section>
 
@@ -1159,10 +1226,14 @@
     // =========================================================================
     // 3. GEOGEBRA INITIALISIERUNG & SZENEN-SYNCHRONISATION
     // =========================================================================
+    function getDefaultCoordBounds() {
+      return window.innerWidth <= 900 ? [-6.5, 6.5, -4.5, 4.5] : [-6.5, 6.5, -5.5, 6.5];
+    }
+
     function initGeoGebra() {
       const stage = document.getElementById("ggbStage");
-      const w = Math.max(320, Math.round(stage.clientWidth));
-      const h = Math.max(360, Math.round(stage.clientHeight));
+      const w = Math.max(260, Math.round(stage.clientWidth));
+      const h = Math.max(200, Math.round(stage.clientHeight));
 
       if (typeof GGBApplet === "undefined") {
         document.getElementById("ggbLoading").innerHTML =
@@ -1209,7 +1280,8 @@
         if (typeof ggbApi.setAxisLabels === "function") {
           ggbApi.setAxisLabels(1, "x", "y", "");
         }
-        ggbApi.setCoordSystem(-6.5, 6.5, -5.5, 6.5);
+        const b = getDefaultCoordBounds();
+        ggbApi.setCoordSystem(b[0], b[1], b[2], b[3]);
         ggbApi.setPointCapture(1, 1);
 
         // Grundfunktion f(x), Faktor aVal, Merkpunkt M, transformierte Funktion g(x)
@@ -1411,7 +1483,10 @@
     }
 
     document.getElementById("btnResetView").addEventListener("click", () => {
-      if (ggbApi) ggbApi.setCoordSystem(-6.5, 6.5, -5.5, 6.5);
+      if (ggbApi) {
+        const b = getDefaultCoordBounds();
+        ggbApi.setCoordSystem(b[0], b[1], b[2], b[3]);
+      }
     });
 
     // =========================================================================
@@ -1435,6 +1510,13 @@
         document.getElementById("exploreFoot").style.display = tab === "explore" ? "flex" : "none";
 
         if (tab === "explore") updateExploreUI();
+        else if (tab === "practice" && practice.task) {
+          const mobBar = document.getElementById("mobileFormulaBar");
+          const { fnKey, a, c, d, type } = practice.task;
+          mobBar.innerHTML = type === "read"
+            ? `<span style="font-size:0.86em; color:var(--muted);">Wähle den passenden Term unten ↓</span>`
+            : `<span style="font-size:0.78em; color:var(--muted); margin-right:6px;">Ziel:</span>${buildFormulaHTML(fnKey, a, c, d, false)}`;
+        }
         syncGeoGebra();
       }
     }
@@ -1484,6 +1566,9 @@
         d === 0 ? "keine y-Verschiebung" : d > 0 ? `${fmtAbs(d)} nach oben` : `${fmtAbs(d)} nach unten`;
 
       document.getElementById("exploreFormula").innerHTML = buildFormulaHTML(fnKey, a, c, d, true);
+      if (activeTab === "explore") {
+        document.getElementById("mobileFormulaBar").innerHTML = buildFormulaHTML(fnKey, a, c, d, true);
+      }
 
       const notes = [];
       if (a < 0) notes.push("a < 0 spiegelt an der x-Achse");
@@ -1620,20 +1705,23 @@
       document.getElementById("feedbackBox").textContent = "";
 
       const fn = FUNCTIONS[fnKey];
+      const mobBar = document.getElementById("mobileFormulaBar");
       if (type === "read") {
-        document.getElementById("practiceStageTitle").textContent = `Ablesen · Grundfunktion f(x) = ${fn.short}`;
+        document.getElementById("practiceStageTitle").textContent = `Ablesen · f(x) = ${fn.short}`;
         document.getElementById("practicePrompt").innerHTML =
           `Welcher Term gehört zum dunkelblauen Graphen (Grundfunktion <strong>f(x) = ${fn.short}</strong>)? Achte auf Faktor <strong>a</strong> und Verschiebung!`;
         document.getElementById("readArea").style.display = "block";
         document.getElementById("moveArea").style.display = "none";
+        if (activeTab === "practice") mobBar.innerHTML = `<span style="font-size:0.86em; color:var(--muted);">Wähle den passenden Term unten ↓</span>`;
         buildChoices(fnKey, a, c, d);
       } else {
-        document.getElementById("practiceStageTitle").textContent = `Transformieren · Ziehe M & wähle Faktor a`;
+        document.getElementById("practiceStageTitle").textContent = `Transformieren · f(x) = ${fn.short}`;
         document.getElementById("practicePrompt").innerHTML =
           `Transformiere <strong>f(x) = ${fn.short}</strong> in GeoGebra so, dass der Graph exakt zum Term passt:`;
         document.getElementById("readArea").style.display = "none";
         document.getElementById("moveArea").style.display = "block";
         document.getElementById("targetFormula").innerHTML = buildFormulaHTML(fnKey, a, c, d, false);
+        if (activeTab === "practice") mobBar.innerHTML = `<span style="font-size:0.78em; color:var(--muted); margin-right:6px;">Ziel:</span>${buildFormulaHTML(fnKey, a, c, d, false)}`;
         document.getElementById("userPosLabel").textContent = "(0|0)";
         document.getElementById("btnCheckMove").disabled = false;
         updatePracticeAUI();
