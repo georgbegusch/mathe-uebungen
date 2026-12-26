@@ -651,6 +651,48 @@
     .feedback.bad { background: var(--red-soft); border: 1px solid #f0b6b0; color: #7a2018; }
     .feedback.hint { background: var(--amber-soft); border: 1px solid #f0d78c; color: #6e4a00; }
 
+    /* --- ABSCHLUSS-KARTE (8er-Runde) --- */
+    .cert-card {
+      display: none;
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 11px;
+      background: var(--emerald-soft);
+      border: 1.5px solid #86cfb2;
+      border-left: 5px solid var(--emerald);
+      color: #134d38;
+    }
+    .cert-card.show { display: block; }
+    .cert-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      font-size: 0.96em;
+      margin-bottom: 6px;
+    }
+    .cert-code {
+      font-family: Consolas, monospace;
+      font-size: 0.82em;
+      background: #ffffff;
+      color: var(--navy);
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid #a7dcc6;
+    }
+    .cert-stats {
+      font-size: 1.12em;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+    .cert-meta {
+      font-size: 0.8em;
+      color: #24614a;
+      margin-bottom: 10px;
+    }
+
     /* --- WARMUP VIEW --- */
     .warmup-view {
       display: none;
@@ -818,7 +860,7 @@
       <div class="brand">
         <div class="brand-bar"></div>
         <div>
-          <h1>Funktionen transformieren</h1>
+          <h1>9.3 · Funktionen transformieren</h1>
           <p>9. Schulstufe · g(x) = a · f(x − c) + d · Strecken, Stauchen, Spiegeln &amp; Verschieben</p>
         </div>
       </div>
@@ -969,8 +1011,9 @@
               <button class="pill" data-lvl="2">★★ Standard</button>
               <button class="pill" data-lvl="3">★★★ Profi</button>
             </div>
-            <div style="display:flex; gap:6px;">
-              <span class="stat-pill">✓ <span id="scoreRight">0</span> / <span id="scoreTotal">0</span></span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <span class="stat-pill">Runde: <span id="roundProg">0</span>/8</span>
+              <span class="stat-pill">✓ <span id="scoreRight">0</span>/<span id="scoreTotal">0</span></span>
               <span class="stat-pill streak">Serie: <span id="scoreStreak">0</span></span>
             </div>
           </div>
@@ -1040,6 +1083,17 @@
 
           <div class="feedback hint" id="hintBox"></div>
           <div class="feedback" id="feedbackBox"></div>
+
+          <!-- Abschluss-Karte nach 8 Aufgaben -->
+          <div class="cert-card" id="certCard">
+            <div class="cert-head">
+              <span>✓ Übung 9.3 abgeschlossen</span>
+              <span class="cert-code" id="certCode">#93-00</span>
+            </div>
+            <div class="cert-stats" id="certStats"></div>
+            <div class="cert-meta" id="certMeta"></div>
+            <button class="btn emerald sm" id="btnNewRound">Neue 8er-Runde starten</button>
+          </div>
         </div>
       </section>
     </div>
@@ -1208,11 +1262,16 @@
       step: 1
     };
 
+    const ROUND_SIZE = 8;
+    const APP_CODE = "9.3";
+
     const practice = {
       level: 1,
       modePref: "mix",
       scoreRight: 0,
       scoreTotal: 0,
+      roundRight: 0,
+      roundTotal: 0,
       streak: 0,
       task: null,
       userA: 1,
@@ -1765,7 +1824,49 @@
       document.getElementById("scoreRight").textContent = practice.scoreRight;
       document.getElementById("scoreTotal").textContent = practice.scoreTotal;
       document.getElementById("scoreStreak").textContent = practice.streak;
+      document.getElementById("roundProg").textContent = Math.min(practice.roundTotal, ROUND_SIZE);
     }
+
+    function recordRoundStep(isCorrect) {
+      if (practice.roundTotal >= ROUND_SIZE) return;
+      practice.roundTotal++;
+      if (isCorrect) practice.roundRight++;
+      updateScoreUI();
+
+      if (practice.roundTotal === ROUND_SIZE) {
+        const pct = Math.round((practice.roundRight / ROUND_SIZE) * 100);
+        const lvlNames = { 1: "★ Basis", 2: "★★ Standard", 3: "★★★ Profi" };
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const stamp = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} · ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        const chk = ((practice.roundRight * 17 + practice.level * 31 + now.getMinutes()) % 89) + 10;
+        const code = `#93-${pct}-L${practice.level}-${chk}`;
+
+        document.getElementById("certCode").textContent = code;
+        document.getElementById("certStats").textContent =
+          `${practice.roundRight} / ${ROUND_SIZE} richtig (${pct} %) · ${lvlNames[practice.level]}`;
+        document.getElementById("certMeta").textContent =
+          `Funktionen transformieren · ${stamp} · Screenshot oder kurz herzeigen`;
+        document.getElementById("certCard").classList.add("show");
+
+        try {
+          const all = JSON.parse(localStorage.getItem("mathe_uebungen_progress") || "{}");
+          const prev = all[APP_CODE];
+          if (!prev || pct >= prev.pct) {
+            all[APP_CODE] = { right: practice.roundRight, total: ROUND_SIZE, pct, date: stamp };
+            localStorage.setItem("mathe_uebungen_progress", JSON.stringify(all));
+          }
+        } catch {}
+      }
+    }
+
+    document.getElementById("btnNewRound").addEventListener("click", () => {
+      practice.roundRight = 0;
+      practice.roundTotal = 0;
+      document.getElementById("certCard").classList.remove("show");
+      updateScoreUI();
+      newPracticeTask();
+    });
 
     function handleChoice(btn, opt) {
       if (practice.solved) return;
@@ -1782,6 +1883,7 @@
         practice.streak++;
         fb.className = "feedback show good";
         fb.innerHTML = `<strong>Richtig!</strong> ${describeFullTransform(a, c, d)}.`;
+        recordRoundStep(true);
       } else {
         btn.classList.add("wrong");
         practice.streak = 0;
@@ -1793,6 +1895,7 @@
         else if (opt.tag === "swap") msg = "x- und y-Verschiebung wurden vertauscht.";
         fb.className = "feedback show bad";
         fb.innerHTML = `<strong>Nicht ganz.</strong> ${msg}<br>Richtig ist: ${buildFormulaHTML(fnKey, a, c, d, true)}`;
+        recordRoundStep(false);
       }
       updateScoreUI();
       syncGeoGebra();
@@ -1848,6 +1951,7 @@
         document.getElementById("btnCheckMove").disabled = true;
         fb.className = "feedback show good";
         fb.innerHTML = `<strong>Perfekt!</strong> ${describeFullTransform(a, c, d)}.`;
+        if (!practice.task.wrongCounted) recordRoundStep(true);
       } else {
         practice.streak = 0;
         let tip = `Aktuell eingestellt: a = ${fmtNum(uA)}, M(${fmtNum(uC)} | ${fmtNum(uD)}).`;
@@ -1862,6 +1966,10 @@
         }
         fb.className = "feedback show bad";
         fb.innerHTML = `<strong>Noch nicht ganz.</strong> ${tip}`;
+        if (!practice.task.wrongCounted) {
+          practice.task.wrongCounted = true;
+          recordRoundStep(false);
+        }
       }
       updateScoreUI();
       syncGeoGebra();
