@@ -5,78 +5,250 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Interaktive Mathe-Übungen</title>
   <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --soft: #f8fafc;
+      --text: #182230;
+      --muted: #5a6779;
+      --border: #dde3ec;
+      --navy: #223e5c;
+      --navy-soft: #edf3f9;
+      --emerald: #1b6e50;
+      --emerald-soft: #eaf6f1;
+      --copper: #a46034;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: #f1f5f9;
-      color: #0f172a;
-      line-height: 1.5;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14.5px;
+      line-height: 1.4;
     }
+
     header {
-      background: #223E5C;
-      color: #fff;
-      padding: 28px 20px;
-      text-align: center;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
     }
-    header h1 { margin: 0; font-size: 1.7rem; }
-    header p { margin: 6px 0 0; color: #cbd5e1; }
-    main {
-      max-width: 820px;
-      margin: 28px auto;
-      padding: 0 16px;
-      display: grid;
-      gap: 16px;
-    }
-    .card {
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 14px;
-      padding: 20px 22px;
-      box-shadow: 0 4px 16px rgba(15,23,42,0.06);
+
+    .head-inner {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 14px 16px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      gap: 11px;
+    }
+
+    .brand-bar {
+      width: 4px;
+      height: 30px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, var(--navy), var(--copper));
+    }
+
+    header h1 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+    header p { margin: 1px 0 0; font-size: 0.8rem; color: var(--muted); }
+
+    main {
+      max-width: 860px;
+      margin: 14px auto 36px;
+      padding: 0 16px;
+    }
+
+    .filter-row {
+      display: flex;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 6px;
+      margin-bottom: 12px;
     }
-    .tag {
-      display: inline-block;
-      background: #dbeafe;
-      color: #1d4ed8;
-      font-size: 0.78rem;
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+    .list-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 15px;
+      border-bottom: 1px solid #edf1f6;
+      border-left: 3.5px solid var(--navy);
+      flex-wrap: wrap;
+    }
+    .item:last-child { border-bottom: none; }
+
+    .item-left { flex: 1; min-width: 220px; }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+      flex-wrap: wrap;
+    }
+
+    .code {
+      font-size: 0.74rem;
       font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-      margin-bottom: 6px;
+      background: var(--navy);
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: 5px;
     }
-    h2 { margin: 0 0 4px; font-size: 1.18rem; }
-    p { margin: 0; color: #475569; font-size: 0.94rem; }
-    a.btn {
-      background: #1B6E50;
+
+    .grade {
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--navy-soft);
+      color: var(--navy);
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+
+    .done-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+
+    .item h2 { margin: 0; font-size: 0.98rem; color: var(--text); }
+    .item p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+
+    a.start-btn {
+      background: var(--emerald);
       color: #fff;
       text-decoration: none;
       font-weight: 700;
-      padding: 10px 18px;
-      border-radius: 10px;
+      font-size: 0.84rem;
+      padding: 8px 14px;
+      border-radius: 8px;
       white-space: nowrap;
     }
-    a.btn:hover { background: #14533c; }
+    a.start-btn:hover { background: #14543c; }
+
+    .empty {
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: none;
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>Interaktive Mathematik-Übungen</h1>
-    <p>Selbstständig üben am Handy, Tablet oder Laptop – mit sofortigem Feedback &amp; Hinweisen</p>
-  </header>
-  <main>
-    <div class="card">
+    <div class="head-inner">
+      <div class="brand-bar"></div>
       <div>
-        <span class="tag">9. Schulstufe · Funktionen</span>
-        <h2>Funktionen transformieren: a · f(x − c) + d</h2>
-        <p>Grundfunktionen x³, |x|, 1/x, √x &amp; x² mit GeoGebra strecken, stauchen, an der x-Achse spiegeln, verschieben und mit 5-Minuten-Warm-up trainieren.</p>
+        <h1>Interaktive Mathematik-Übungen</h1>
+        <p>Handy, Tablet &amp; Smartboard · Wähle deine Schulstufe und Übungsnummer</p>
       </div>
-      <a class="btn" href="funktionen-verschiebung.html">▶ Übung starten</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="filter-row" id="gradeFilter">
+      <button class="pill active" data-g="alle">Alle</button>
+      <button class="pill" data-g="09">09. Schulstufe</button>
+      <button class="pill" data-g="10">10. Schulstufe</button>
+      <button class="pill" data-g="11">11. Schulstufe</button>
+      <button class="pill" data-g="12">12. Schulstufe</button>
+    </div>
+
+    <div class="list-wrap">
+      <div id="appList"></div>
+      <div class="empty" id="emptyMsg">Für diese Schulstufe sind noch keine Online-Übungen eingetragen.</div>
     </div>
   </main>
+
+  <script>
+    const APPS = [
+      {
+        code: "9.3",
+        grade: "09",
+        gradeLabel: "09. Schulstufe",
+        title: "Funktionen transformieren: g(x) = a · f(x − c) + d",
+        desc: "Grundfunktionen x³, |x|, 1/x, √x & x² mit GeoGebra strecken, stauchen, spiegeln, verschieben & 8er-Übungsrunde.",
+        href: "funktionen-verschiebung.html"
+      }
+    ];
+
+    function loadProgress() {
+      try {
+        return JSON.parse(localStorage.getItem("mathe_uebungen_progress") || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    let activeGrade = "alle";
+    const listEl = document.getElementById("appList");
+    const emptyEl = document.getElementById("emptyMsg");
+
+    function render() {
+      const prog = loadProgress();
+      const items = APPS.filter((a) => activeGrade === "alle" || a.grade === activeGrade);
+      listEl.innerHTML = "";
+      emptyEl.style.display = items.length ? "none" : "block";
+
+      items.forEach((a) => {
+        const p = prog[a.code];
+        const doneHtml = p
+          ? `<span class="done-badge">✓ Bestleistung: ${p.right}/${p.total} (${p.pct} %)</span>`
+          : "";
+
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div class="item-left">
+            <div class="meta">
+              <span class="code">${a.code}</span>
+              <span class="grade">${a.gradeLabel}</span>
+              ${doneHtml}
+            </div>
+            <h2>${a.title}</h2>
+            <p>${a.desc}</p>
+          </div>
+          <a class="start-btn" href="${a.href}">▶ Starten</a>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    document.querySelectorAll("#gradeFilter .pill").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#gradeFilter .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        activeGrade = b.dataset.g;
+        render();
+      });
+    });
+
+    render();
+  </script>
 </body>
 </html>
