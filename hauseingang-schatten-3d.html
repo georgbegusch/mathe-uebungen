@@ -519,13 +519,17 @@
       return out;
     }
 
-    // Projiziere 3D-Polygon entlang l auf Ebene dot(P - P0, N) = 0 (nur Teil vor der Ebene: t >= 0!)
+    // Projiziere 3D-Polygon entlang l auf Ebene dot(P - P0, N) = 0 (strikt vor der Ebene: t > 0, keine Selbstprojektion!)
     function projectPolyToPlane(poly3, l, planeP0, planeN) {
       const denom = dot(l, planeN);
       if (Math.abs(denom) < 1e-7) return [];
-      // Zuerst Polygon auf Seite dot(P - P0, N) * (-denom) >= 0 clippen (also t >= 0)
       const sign = denom < 0 ? 1 : -1;
       const dist = (p) => dot(sub(p, planeP0), planeN) * sign;
+      // Koplanare Fläche (alle Punkte auf der Empfangsebene) wirft keinen Schatten auf sich selbst!
+      let maxD = -Infinity;
+      for (const p of poly3) { const d = dist(p); if (d > maxD) maxD = d; }
+      if (maxD <= 1e-3) return [];
+
       let clipped = [];
       for (let i = 0; i < poly3.length; i++) {
         const cur = poly3[i], prev = poly3[(i + poly3.length - 1) % poly3.length];
@@ -612,125 +616,118 @@
         { cat: 5, pts: [[1,3,1],[7,3,1],[7,5,1],[1,5,1]] }
       ];
 
-      // Empfangsflächen (alle mit konvexem Rechteck [u0,u1]x[v0,v1] und 2D<->3D-Mapping!)
+      // Empfangsflächen in exakter Schrägriss-Reihenfolge (examOrder: 0 = ganz hinten -> größer = weiter vorn)
       const receivers = [
-        // Boden z = 0 (y >= 0)
+        // 1. Türnische (y = -1, ganz hinten!)
         {
-          id: "ground", n: [0,0,1], p0: [0,0,0], u0: -1.5, u1: 12.5, v0: 0, v1: 8.5,
-          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 0],
-          base: [[-1.5,0,0],[12.5,0,0],[12.5,8.5,0],[-1.5,8.5,0]], fill: "#fafbfd", noBorder: true, sortBias: 16
-        },
-        // Hauswand y = 0 (3 Rechtecke rund um die Türöffnung x in [1,5], z in [2, Z_DOOR_TOP])
-        {
-          id: "wall_L", n: [0,1,0], p0: [0,0,0], u0: -1.5, u1: 1.0, v0: 0, v1: 14.2,
-          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 0, q[1]],
-          base: [[-1.5,0,0],[1,0,0],[1,0,14.2],[-1.5,0,14.2]], fill: "#f7f9fc", noBorder: true, sortBias: 12
-        },
-        {
-          id: "wall_R", n: [0,1,0], p0: [0,0,0], u0: 5.0, u1: 12.5, v0: 0, v1: 14.2,
-          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 0, q[1]],
-          base: [[5,0,0],[12.5,0,0],[12.5,0,14.2],[5,0,14.2]], fill: "#f7f9fc", noBorder: true, sortBias: 12
-        },
-        {
-          id: "wall_T", n: [0,1,0], p0: [0,0,0], u0: 1.0, u1: 5.0, v0: Z_DOOR_TOP, v1: 14.2,
-          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 0, q[1]],
-          base: [[1,0,Z_DOOR_TOP],[5,0,Z_DOOR_TOP],[5,0,14.2],[1,0,14.2]], fill: "#f7f9fc", noBorder: true, sortBias: 12
-        },
-        // Türnische Rückwand y = -1 (HINTER der Hauswand y = 0!)
-        {
-          id: "door_back", n: [0,1,0], p0: [0,-1,0], u0: 1.0, u1: 5.0, v0: 2.0, v1: Z_DOOR_TOP,
+          id: "door_back", examOrder: 1, n: [0,1,0], p0: [0,-1,0], u0: 1.0, u1: 5.0, v0: 2.0, v1: Z_DOOR_TOP,
           to2: (p) => [p[0], p[2]], to3: (q) => [q[0], -1, q[1]],
-          base: [[1,-1,2],[5,-1,2],[5,-1,Z_DOOR_TOP],[1,-1,Z_DOOR_TOP]], fill: "#ffffff", sortBias: 26
+          base: [[1,-1,2],[5,-1,2],[5,-1,Z_DOOR_TOP],[1,-1,Z_DOOR_TOP]], fill: "#ffffff"
         },
-        // Türnische Boden z = 2, y in [-1,0]
         {
-          id: "door_floor", n: [0,0,1], p0: [0,0,2], u0: 1.0, u1: 5.0, v0: -1.0, v1: 0.0,
+          id: "door_floor", examOrder: 2, n: [0,0,1], p0: [0,0,2], u0: 1.0, u1: 5.0, v0: -1.0, v1: 0.0,
           to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 2],
-          base: [[1,-1,2],[5,-1,2],[5,0,2],[1,0,2]], fill: "#ffffff", sortBias: 24
+          base: [[1,-1,2],[5,-1,2],[5,0,2],[1,0,2]], fill: "#ffffff"
         },
-        // Podest z = 2
         {
-          id: "landing", n: [0,0,1], p0: [0,0,2], u0: 1.0, u1: 7.0, v0: 0.0, v1: 3.0,
-          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 2],
-          base: [[1,0,2],[7,0,2],[7,3,2],[1,3,2]], fill: "#ffffff", sortBias: 4
+          id: "door_jamb_L", examOrder: 3, n: [1,0,0], p0: [1,0,0],
+          base: [[1,-1,2],[1,0,2],[1,0,Z_DOOR_TOP],[1,-1,Z_DOOR_TOP]], fill: "#ffffff"
         },
-        // Setzstufe 2 (y = 3, z in [1,2])
         {
-          id: "riser2", n: [0,1,0], p0: [0,3,0], u0: 1.0, u1: 7.0, v0: 1.0, v1: 2.0,
-          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 3, q[1]],
-          base: [[1,3,1],[7,3,1],[7,3,2],[1,3,2]], fill: "#ffffff", sortBias: 2
+          id: "door_jamb_R", examOrder: 3, n: [-1,0,0], p0: [5,0,0],
+          base: [[5,-1,2],[5,0,2],[5,0,Z_DOOR_TOP],[5,-1,Z_DOOR_TOP]], fill: "#ffffff", noShadow: true, hideInExam: true
         },
-        // Auftritt 1 (z = 1, y in [3,5])
+        // 2. Boden z = 0 (y >= 0) & Hauswand y = 0
         {
-          id: "tread1", n: [0,0,1], p0: [0,0,1], u0: 1.0, u1: 7.0, v0: 3.0, v1: 5.0,
-          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 1],
-          base: [[1,3,1],[7,3,1],[7,5,1],[1,5,1]], fill: "#ffffff", sortBias: 0
+          id: "ground", examOrder: 5, n: [0,0,1], p0: [0,0,0], u0: -3.2, u1: 13.0, v0: 0, v1: 8.5,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 0],
+          base: [[-3.2,0,0],[13.0,0,0],[13.0,8.5,0],[-3.2,8.5,0]], fill: "#fafbfd", noBorder: true
         },
-        // Setzstufe 1 (y = 5, z in [0,1])
         {
-          id: "riser1", n: [0,1,0], p0: [0,5,0], u0: 1.0, u1: 7.0, v0: 0.0, v1: 1.0,
-          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 5, q[1]],
-          base: [[1,5,0],[7,5,0],[7,5,1],[1,5,1]], fill: "#ffffff", sortBias: -2
+          id: "wall_L", examOrder: 6, n: [0,1,0], p0: [0,0,0], u0: -3.2, u1: 1.0, v0: 0, v1: 14.2,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 0, q[1]],
+          base: [[-3.2,0,0],[1,0,0],[1,0,14.2],[-3.2,0,14.2]], fill: "#f7f9fc", noBorder: true
         },
-        // Treppenwange Stirnfläche vorn (y = 7)
         {
-          id: "bal_front", n: [0,1,0], p0: [0,7,0], u0: 0.0, u1: 1.0, v0: 0.0, v1: Z_BAL_FRONT,
-          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 7, q[1]],
-          base: [[0,7,0],[1,7,0],[1,7,Z_BAL_FRONT],[0,7,Z_BAL_FRONT]], fill: "#ffffff", sortBias: -4
+          id: "wall_R", examOrder: 6, n: [0,1,0], p0: [0,0,0], u0: 5.0, u1: 13.0, v0: 0, v1: 14.2,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 0, q[1]],
+          base: [[5,0,0],[13.0,0,0],[13.0,0,14.2],[5,0,14.2]], fill: "#f7f9fc", noBorder: true
         },
-        // Treppenwange schräge Oberseite
         {
-          id: "bal_slope", n: norm([0, Z_BAL_TOP - Z_BAL_FRONT, 4]), p0: [0,3,Z_BAL_TOP], u0: 0.0, u1: 1.0, v0: 3.0, v1: 7.0,
-          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], balZ(q[1])],
-          base: [[0,3,Z_BAL_TOP],[1,3,Z_BAL_TOP],[1,7,Z_BAL_FRONT],[0,7,Z_BAL_FRONT]], fill: "#ffffff", sortBias: -4
+          id: "wall_T", examOrder: 6, n: [0,1,0], p0: [0,0,0], u0: 1.0, u1: 5.0, v0: Z_DOOR_TOP, v1: 14.2,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 0, q[1]],
+          base: [[1,0,Z_DOOR_TOP],[5,0,Z_DOOR_TOP],[5,0,14.2],[1,0,14.2]], fill: "#f7f9fc", noBorder: true
         },
-        // Treppenwange waagrechte Oberseite
+        // 3. Treppenwange links (x in [0,1]) -- VOR Stufen (x in [1,7]), damit Stufen sauber vorne liegen!
         {
-          id: "bal_top", n: [0,0,1], p0: [0,0,Z_BAL_TOP], u0: 0.0, u1: 1.0, v0: 0.0, v1: 3.0,
-          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], Z_BAL_TOP],
-          base: [[0,0,Z_BAL_TOP],[1,0,Z_BAL_TOP],[1,3,Z_BAL_TOP],[0,3,Z_BAL_TOP]], fill: "#ffffff", sortBias: -3
-        },
-        // Linke Außenseite Treppenwange (in 3D sichtbar)
-        {
-          id: "bal_left", n: [-1,0,0], p0: [0,0,0], u0: 0, u1: 7, v0: 0, v1: Z_BAL_TOP,
+          id: "bal_left", examOrder: 7, n: [-1,0,0], p0: [0,0,0], u0: 0, u1: 7, v0: 0, v1: Z_BAL_TOP,
           to2: (p) => [p[1], p[2]], to3: (q) => [0, q[0], q[1]],
-          base: [[0,0,0],[0,7,0],[0,7,Z_BAL_FRONT],[0,3,Z_BAL_TOP],[0,0,Z_BAL_TOP]], fill: "#ffffff", sortBias: 1, noShadow: true
-        },
-        // Eigenschatten-Flächen (facing +x)
-        {
-          id: "door_jamb_L", n: [1,0,0], p0: [1,0,0],
-          base: [[1,-1,2],[1,0,2],[1,0,Z_DOOR_TOP],[1,-1,Z_DOOR_TOP]], fill: "#ffffff", isEigenCandidate: true, sortBias: 20
+          base: [[0,0,0],[0,7,0],[0,7,Z_BAL_FRONT],[0,3,Z_BAL_TOP],[0,0,Z_BAL_TOP]], fill: "#ffffff", noShadow: true, hideInExam: true
         },
         {
-          id: "door_jamb_R", n: [-1,0,0], p0: [5,0,0],
-          base: [[5,-1,2],[5,0,2],[5,0,Z_DOOR_TOP],[5,-1,Z_DOOR_TOP]], fill: "#ffffff", isEigenCandidate: true, sortBias: 20, noShadow: true
+          id: "bal_right", examOrder: 8, n: [1,0,0], p0: [1,0,0],
+          base: [[1,0,0],[1,7,0],[1,7,Z_BAL_FRONT],[1,3,Z_BAL_TOP],[1,0,Z_BAL_TOP]], fill: "#ffffff"
         },
         {
-          id: "bal_right", n: [1,0,0], p0: [1,0,0],
-          base: [[1,0,0],[1,7,0],[1,7,Z_BAL_FRONT],[1,3,Z_BAL_TOP],[1,0,Z_BAL_TOP]], fill: "#ffffff", isEigenCandidate: true, sortBias: -2
+          id: "bal_front", examOrder: 9, n: [0,1,0], p0: [0,7,0], u0: 0.0, u1: 1.0, v0: 0.0, v1: Z_BAL_FRONT,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 7, q[1]],
+          base: [[0,7,0],[1,7,0],[1,7,Z_BAL_FRONT],[0,7,Z_BAL_FRONT]], fill: "#ffffff"
         },
         {
-          id: "steps_right", n: [1,0,0], p0: [7,0,0],
-          base: [[7,0,0],[7,5,0],[7,5,1],[7,3,1],[7,3,2],[7,0,2]], fill: "#ffffff", isEigenCandidate: true, sortBias: -1
+          id: "bal_slope", examOrder: 9, n: norm([0, Z_BAL_TOP - Z_BAL_FRONT, 4]), p0: [0,3,Z_BAL_TOP], u0: 0.0, u1: 1.0, v0: 3.0, v1: 7.0,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], balZ(q[1])],
+          base: [[0,3,Z_BAL_TOP],[1,3,Z_BAL_TOP],[1,7,Z_BAL_FRONT],[0,7,Z_BAL_FRONT]], fill: "#ffffff"
         },
-        // Vordach (Oberseite & Unterseite)
         {
-          id: "canopy", n: norm([0, Z_ROOF_BACK - Z_ROOF_FRONT, 3]), p0: [0,0,Z_ROOF_BACK],
-          base: [[0,0,Z_ROOF_BACK],[6,0,Z_ROOF_BACK],[6,3,Z_ROOF_FRONT],[0,3,Z_ROOF_FRONT]], fill: "#ffffff", sortBias: -14, noShadow: true
+          id: "bal_top", examOrder: 9, n: [0,0,1], p0: [0,0,Z_BAL_TOP], u0: 0.0, u1: 1.0, v0: 0.0, v1: 3.0,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], Z_BAL_TOP],
+          base: [[0,0,Z_BAL_TOP],[1,0,Z_BAL_TOP],[1,3,Z_BAL_TOP],[0,3,Z_BAL_TOP]], fill: "#ffffff"
+        },
+        // 4. Podest & Stufen (x in [1,7])
+        {
+          id: "landing", examOrder: 11, n: [0,0,1], p0: [0,0,2], u0: 1.0, u1: 7.0, v0: 0.0, v1: 3.0,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 2],
+          base: [[1,0,2],[7,0,2],[7,3,2],[1,3,2]], fill: "#ffffff"
+        },
+        {
+          id: "riser2", examOrder: 12, n: [0,1,0], p0: [0,3,0], u0: 1.0, u1: 7.0, v0: 1.0, v1: 2.0,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 3, q[1]],
+          base: [[1,3,1],[7,3,1],[7,3,2],[1,3,2]], fill: "#ffffff"
+        },
+        {
+          id: "tread1", examOrder: 13, n: [0,0,1], p0: [0,0,1], u0: 1.0, u1: 7.0, v0: 3.0, v1: 5.0,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 1],
+          base: [[1,3,1],[7,3,1],[7,5,1],[1,5,1]], fill: "#ffffff"
+        },
+        {
+          id: "riser1", examOrder: 14, n: [0,1,0], p0: [0,5,0], u0: 1.0, u1: 7.0, v0: 0.0, v1: 1.0,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 5, q[1]],
+          base: [[1,5,0],[7,5,0],[7,5,1],[1,5,1]], fill: "#ffffff"
+        },
+        {
+          id: "steps_right", examOrder: 15, n: [1,0,0], p0: [7,0,0],
+          base: [[7,0,0],[7,5,0],[7,5,1],[7,3,1],[7,3,2],[7,0,2]], fill: "#ffffff"
+        },
+        // 5. Vordach (ganz obenauf)
+        {
+          id: "canopy", examOrder: 20, n: norm([0, Z_ROOF_BACK - Z_ROOF_FRONT, 3]), p0: [0,0,Z_ROOF_BACK],
+          base: [[0,0,Z_ROOF_BACK],[6,0,Z_ROOF_BACK],[6,3,Z_ROOF_FRONT],[0,3,Z_ROOF_FRONT]], fill: "#ffffff", noShadow: true
         }
       ];
 
-      // Schattenpolygone pro Empfangsfläche vorab berechnen (für aktuellen Schritt)
+      // Schattenpolygone pro Empfangsfläche vorab berechnen (ohne Selbstbeschattung!)
       receivers.forEach((rec) => {
         rec.inEigen = dot(rec.n, l) > 1e-5;
         rec.shadows = [];
         if (rec.noShadow || rec.inEigen || !state.showSchlag || state.step < 2) return;
         for (const c of casters) {
           if (c.cat > state.step) continue;
-          // Vermeide Selbstprojektion der Türwand auf die Hauswand y=0
-          if (rec.id.startsWith("wall_") && c.cat === 5 && c.pts[0][1] <= 0 && c.pts[2][1] <= 0) continue;
-          // Podest/Stufen werfen nur auf Boden & Wand, nicht nach oben
-          if (rec.id === "landing" && c.cat === 5) continue;
+          // Treppenwange wirft keinen Schatten auf sich selbst
+          if (rec.id.startsWith("bal_") && c.cat === 2) continue;
+          // Stufen/Podest werfen keinen Schatten nach oben auf sich selbst oder auf die Wange
+          if ((rec.id === "landing" || rec.id === "riser2" || rec.id === "tread1" || rec.id === "riser1" || rec.id.startsWith("bal_")) && c.cat === 5) continue;
+          // Türlaibung/Türsturz werfen nur in die Türnische (nicht auf Hauswand y=0 oder davor)
+          if (!rec.id.startsWith("door_") && c.cat === 5 && c.pts[0][0] <= 5 && c.pts[2][1] <= 0) continue;
           const proj3 = projectPolyToPlane(c.pts, l, rec.p0, rec.n);
           if (proj3.length < 3) continue;
           const poly2 = proj3.map(rec.to2);
@@ -794,20 +791,34 @@
       const l = getLight();
       const receivers = buildScene(l);
 
-      // Sortierung von hinten nach vorn (Painter's Algorithm + stabile Priorität)
-      const items = receivers.map((rec) => {
-        const ps = rec.base.map(project);
-        const avgZ = ps.reduce((s, p) => s + p.z, 0) / ps.length;
-        return { rec, z: avgZ + (rec.sortBias || 0) * 0.45 };
-      });
-      items.sort((a, b) => b.z - a.z);
+      // Sortierung von hinten nach vorn:
+      // Im exakten Schrägriss feste geometrische Reihenfolge (garantiert 0 Verdeckungsfehler!),
+      // in 3D-Ansichten nach echter Kameratiefe.
+      const items = receivers
+        .filter((rec) => !(state.view === "exam" && rec.hideInExam))
+        .map((rec) => {
+          const ps = rec.base.map(project);
+          const avgZ = ps.reduce((s, p) => s + p.z, 0) / ps.length;
+          return { rec, z: avgZ };
+        });
+      if (state.view === "exam") {
+        items.sort((a, b) => a.rec.examOrder - b.rec.examOrder);
+      } else {
+        items.sort((a, b) => b.z - a.z);
+      }
 
+      let drewLeftBaseLine = false;
       for (const { rec } of items) {
+        // Linke Bodenlinie der Hauswand direkt nach wall_L zeichnen (HINTER der Treppenwange!)
+        if (!drewLeftBaseLine && state.view === "exam" && rec.examOrder >= 7) {
+          drawLine3([-3.2, 0, 0], [0, 0, 0], "#182230", 1.9);
+          drewLeftBaseLine = true;
+        }
         const showEigenNow = state.showEigen && state.step >= 1 && rec.inEigen;
         const baseFill = showEigenNow ? "#c5d9ef" : rec.fill;
         drawPoly(rec.base, baseFill, rec.noBorder ? null : "#182230", 1.5);
 
-        // Schlagschatten auf dieser Empfangsfläche (einheitliche Füllung + dicker äußerer Rand ohne Innenlinien!)
+        // Schlagschatten auf dieser Empfangsfläche (echte Vereinigung OHNE Winding-Löcher + dicker Außenrand!)
         if (rec.shadows.length) {
           const b2 = rec.base.map(project);
           const cw = maskCanvas.width, ch = maskCanvas.height;
@@ -823,15 +834,16 @@
           mctx.closePath();
           mctx.clip();
 
-          mctx.beginPath();
+          // Jedes Schattenpolygon einzeln opak füllen -> echte Mengenvereinigung (keine Winding-Aufhebung!)
+          mctx.fillStyle = "#e0a052";
           for (const sp of rec.shadows) {
             const sp2 = sp.map(project);
+            mctx.beginPath();
             mctx.moveTo(sp2[0].x, sp2[0].y);
             for (let i = 1; i < sp2.length; i++) mctx.lineTo(sp2[i].x, sp2[i].y);
             mctx.closePath();
+            mctx.fill();
           }
-          mctx.fillStyle = "#e0a052";
-          mctx.fill("nonzero");
           mctx.restore();
 
           // Exakter 2.2px-Außenrand nur um die Vereinigung aller Schlagschatten dieser Fläche
@@ -839,7 +851,7 @@
           bctx.setTransform(1, 0, 0, 1, 0, 0);
           bctx.clearRect(0, 0, cw, ch);
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          const rPx = 2.2 * dpr;
+          const rPx = 2.1 * dpr;
           for (let k = 0; k < 12; k++) {
             const ang = (k * Math.PI * 2) / 12;
             bctx.drawImage(maskCanvas, Math.cos(ang) * rPx, Math.sin(ang) * rPx);
@@ -860,7 +872,7 @@
           ctx.closePath();
           ctx.clip();
           ctx.setTransform(1, 0, 0, 1, 0, 0);
-          ctx.globalAlpha = 0.45;
+          ctx.globalAlpha = 0.44;
           ctx.drawImage(maskCanvas, 0, 0);
           ctx.globalAlpha = 0.95;
           ctx.drawImage(borderCanvas, 0, 0);
@@ -870,12 +882,12 @@
         }
       }
 
-      // Hauswand-Bodenlinie & Türrahmen sauber nachziehen
-      drawLine3([-1.5, 0, 0], [0, 0, 0], "#182230", 2.0);
-      drawLine3([7, 0, 0], [12.5, 0, 0], "#182230", 2.0);
-      drawLine3([1, 0, Z_BAL_TOP], [1, 0, Z_DOOR_TOP], "#182230", 1.8);
-      drawLine3([5, 0, 2], [5, 0, Z_DOOR_TOP], "#182230", 1.8);
-      drawLine3([1, -1, 2], [1, -1, Z_DOOR_TOP], "#182230", 1.6);
+      // Hauswand-Bodenlinie rechts & Türrahmen sauber nachziehen
+      if (!drewLeftBaseLine) drawLine3([-3.2, 0, 0], [0, 0, 0], "#182230", 1.9);
+      drawLine3([7, 0, 0], [13.0, 0, 0], "#182230", 1.9);
+      drawLine3([1, 0, Z_BAL_TOP], [1, 0, Z_DOOR_TOP], "#182230", 1.7);
+      drawLine3([5, 0, 2], [5, 0, Z_DOOR_TOP], "#182230", 1.7);
+      drawLine3([1, -1, 2], [1, -1, Z_DOOR_TOP], "#182230", 1.5);
 
       // Verdeckte Kanten der Türnische (gestrichelt)
       if (state.showDashed) {
