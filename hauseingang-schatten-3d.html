@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DG 3D: Schatten bei Parallelbeleuchtung – Hauseingang (Reifeprüfung 2026)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #dce2eb;
+      --text: #182230;
+      --muted: #5a6779;
+      --navy: #223e5c;
+      --navy-soft: #eaf1f8;
+      --copper: #a46034;
+      --copper-soft: #fbf1ea;
+      --emerald: #1b6e50;
+      --emerald-soft: #e8f5ef;
+      --red: #a93226;
+    }
+
+    * { box-sizing: border-box; }
+    sup, sub { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; }
+    sup { top: -0.45em; }
+    sub { bottom: -0.22em; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+
+    .back-link {
+      text-decoration: none;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--navy-soft);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .back-link:hover { background: var(--navy); color: #fff; }
+
+    .accent-bar {
+      width: 4px;
+      height: 22px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, var(--navy), var(--copper));
+    }
+
+    h1 { margin: 0; font-size: 0.96rem; font-weight: 700; color: var(--navy); }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--copper-soft);
+      color: var(--copper);
+    }
+
+    .views { margin-left: auto; display: flex; gap: 5px; flex-wrap: wrap; }
+    .vbtn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .vbtn:hover { border-color: var(--navy); color: var(--navy); background: var(--navy-soft); }
+    .vbtn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      min-height: 0;
+    }
+
+    .stage-wrap {
+      position: relative;
+      background: radial-gradient(circle at 30% 25%, #ffffff 0%, #eef2f7 100%);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    .hud-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      background: rgba(255, 255, 255, 0.90);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .hud-legend {
+      position: absolute;
+      right: 12px;
+      bottom: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 0.73rem;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .leg { display: inline-flex; align-items: center; gap: 5px; }
+    .sw { width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.25); display: inline-block; }
+
+    aside {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+    }
+
+    .card h2 {
+      margin: 0 0 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 0.01em;
+    }
+
+    .step-row {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 7px;
+    }
+    .step-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 5px 4px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .step-desc {
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: var(--text);
+      background: #fff;
+      border-left: 3px solid var(--copper);
+      padding: 7px 9px;
+      border-radius: 5px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.77rem;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--navy); cursor: pointer; }
+
+    .toggles { display: flex; flex-direction: column; gap: 5px; }
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 6px;
+    }
+    .mini-btn:hover { background: var(--navy-soft); border-color: var(--navy); }
+
+    details summary {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--navy);
+      cursor: pointer;
+    }
+    .tf-list {
+      margin: 7px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 0.74rem;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .tf-list li {
+      background: #fff;
+      border: 1px solid #e5ebf3;
+      border-radius: 6px;
+      padding: 5px 7px;
+      line-height: 1.35;
+    }
+    .tag-f { color: var(--red); font-weight: 800; }
+    .tag-w { color: var(--emerald); font-weight: 800; }
+
+    /* --- PASSWORT-SPERRBILDSCHIRM --- */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at 30% 20%, #eef3f9 0%, #dce4ef 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-screen.hidden { display: none; }
+    .lock-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--navy);
+      border-radius: 14px;
+      box-shadow: 0 12px 34px rgba(24, 34, 48, 0.12);
+      padding: 24px 22px;
+      text-align: center;
+    }
+    .lock-icon {
+      width: 46px;
+      height: 46px;
+      margin: 0 auto 10px;
+      border-radius: 12px;
+      background: var(--navy-soft);
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+    }
+    .lock-card h2 {
+      margin: 0 0 4px;
+      font-size: 1.08rem;
+      color: var(--navy);
+    }
+    .lock-card p {
+      margin: 0 0 16px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+    .lock-form {
+      display: flex;
+      gap: 8px;
+    }
+    .lock-input {
+      flex: 1;
+      padding: 9px 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .lock-input:focus { border-color: var(--navy); }
+    .lock-btn {
+      border: none;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 9px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .lock-btn:hover { background: #193049; }
+    .lock-err {
+      min-height: 18px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--red);
+    }
+    .app-hidden { visibility: hidden; }
+
+    @media (max-width: 860px) {
+      body { height: auto; overflow: auto; }
+      .workspace { grid-template-columns: 1fr; }
+      .stage-wrap { height: 390px; }
+      aside { border-left: none; border-top: 1px solid var(--border); }
+      .views { margin-left: 0; width: 100%; }
+      .hud-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <h2>Geschützte Matura-Lösung</h2>
+      <p>Reifeprüfung 2026 · DG Aufgabe 2 (Hauseingang – Schatten).<br />Bitte Passwort eingeben:</p>
+      <form class="lock-form" id="lockForm" autocomplete="off">
+        <input class="lock-input" id="lockInput" type="password" placeholder="Passwort" autofocus required />
+        <button class="lock-btn" type="submit">Öffnen</button>
+      </form>
+      <div class="lock-err" id="lockErr"></div>
+    </div>
+  </div>
+
+  <header class="app-hidden" id="appHeader">
+    <a class="back-link" href="index.html">← Übersicht</a>
+    <div class="accent-bar"></div>
+    <h1>Schatten bei Parallelbeleuchtung: Hauseingang</h1>
+    <span class="badge">DG · Reifeprüfung 2026</span>
+    <div class="views" id="viewBtns">
+      <button class="vbtn active" data-view="exam">Reifeprüfung (Schrägriss)</button>
+      <button class="vbtn" data-view="persp">3D-Perspektive</button>
+      <button class="vbtn" data-view="top">Grundriss</button>
+      <button class="vbtn" data-view="front">Aufriss</button>
+      <button class="vbtn" data-view="side">Seitenriss</button>
+      <button class="vbtn" id="relockBtn" type="button" title="Anwendung wieder sperren">🔒</button>
+    </div>
+  </header>
+
+  <div class="workspace app-hidden" id="appWorkspace">
+    <div class="stage-wrap">
+      <canvas id="scene"></canvas>
+      <div class="hud-hint">Ziehen = 3D drehen · Mausrad = Zoom</div>
+      <div class="hud-legend">
+        <span class="leg"><span class="sw" style="background:rgba(72,128,192,0.45)"></span>Eigenschatten</span>
+        <span class="leg"><span class="sw" style="background:rgba(224,160,82,0.48)"></span>Schlagschatten</span>
+        <span class="leg"><span class="sw" style="background:#8a4310;border:none;height:3px;width:14px"></span>Stangenschatten</span>
+      </div>
+    </div>
+
+    <aside>
+      <div class="card">
+        <h2>Konstruktion Schritt für Schritt</h2>
+        <div class="step-row" id="stepBtns">
+          <button class="step-btn" data-step="0">0</button>
+          <button class="step-btn" data-step="1">1</button>
+          <button class="step-btn" data-step="2">2</button>
+          <button class="step-btn" data-step="3">3</button>
+          <button class="step-btn" data-step="4">4</button>
+          <button class="step-btn active" data-step="5">Alle</button>
+        </div>
+        <div class="step-desc" id="stepDesc"></div>
+      </div>
+
+      <div class="card">
+        <h2>Ebenen &amp; Hilfslinien</h2>
+        <div class="toggles">
+          <label class="toggle"><input type="checkbox" id="chkEigen" checked /><span class="dot" style="background:#4880c0"></span>Eigenschatten (abgewandte Flächen)</label>
+          <label class="toggle"><input type="checkbox" id="chkSchlag" checked /><span class="dot" style="background:#d99442"></span>Schlagschatten (exakt 3D)</label>
+          <label class="toggle"><input type="checkbox" id="chkRod" checked /><span class="dot" style="background:#8a4310"></span>Schatten der Stange (Strichstärke)</label>
+          <label class="toggle"><input type="checkbox" id="chkRays" checked /><span class="dot" style="background:#af3a26"></span>Konstruktionslinien (l, l', Punkte)</label>
+          <label class="toggle"><input type="checkbox" id="chkDashed" checked /><span class="dot" style="background:#66768a"></span>Verdeckte Türnischen-Kanten</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Lichtstrahlrichtung l</h2>
+        <div class="slider-label">
+          <span>Azimut (von links-vorn)</span>
+          <span id="azOut">−25,5°</span>
+        </div>
+        <input type="range" id="azSlider" min="-60" max="-5" step="0.5" value="-25.5" />
+
+        <div class="slider-label" style="margin-top:6px;">
+          <span>Höhenwinkel (Neigung)</span>
+          <span id="elOut">58,4°</span>
+        </div>
+        <input type="range" id="elSlider" min="25" max="75" step="0.5" value="58.4" />
+
+        <button class="mini-btn" id="resetExamBtn" type="button">↺ Exakte Reifeprüfungs-Einstellung</button>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary>Teil b) Wahrheitsgehalt (5 Aussagen)</summary>
+          <ul class="tf-list">
+            <li><span class="tag-f">f</span> Quadrat-Schatten auf waagr. Ebene: i. Allg. Parallelogramm, keine Raute.</li>
+            <li><span class="tag-f">f</span> Waagrechte Strecke auf lotrechter Wand: parallel zur Wand ⇒ waagrechter Schatten.</li>
+            <li><span class="tag-f">f</span> Gleich langer Schatten ⇒ nicht zwingend parallel (z. B. lotrechte Strecke bei 45°).</li>
+            <li><span class="tag-w">w</span> Streifendes Licht parallel zur Ebene ⇒ Schatten ist eine Strecke.</li>
+            <li><span class="tag-f">f</span> Kongruente Schatten ⇒ verschiedene ebene Schnitte desselben Lichtprismas!</li>
+          </ul>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const maskCanvas = document.createElement("canvas");
+    const mctx = maskCanvas.getContext("2d");
+    const borderCanvas = document.createElement("canvas");
+    const bctx = borderCanvas.getContext("2d");
+
+    // Exakte Geometrie aus dem Reifeprüfungs-Schrägriss 2026
+    const Z_BAL_TOP = 5.75;
+    const Z_BAL_FRONT = 3.227;
+    const Z_DOOR_TOP = 11.30;
+    const Z_ROOF_BACK = 12.92;
+    const Z_ROOF_FRONT = 11.94;
+
+    // Exakte Lichtrichtung der Reifeprüfung: l = (1.7948, -0.8562, -3.2270)
+    const EXAM_AZ = Math.atan2(-0.8562, 1.7948) * 180 / Math.PI; // -25.50°
+    const EXAM_EL = Math.atan2(3.2270, Math.hypot(1.7948, -0.8562)) * 180 / Math.PI; // 58.38°
+
+    const STEP_TEXTS = [
+      "<strong>Schritt 0 (Angabe):</strong> Gegebener Schrägriss des Hauseingangs mit Lichtstrahl l (P → P<sup>s</sup>) und Grundriss l' (P' → P<sup>s</sup>).",
+      "<strong>Schritt 1 (Eigenschatten):</strong> Das Licht kommt von links-vorn-oben (l<sub>x</sub> > 0, l<sub>y</sub> < 0). Alle nach rechts (+x) gerichteten Flächen liegen im <strong>Eigenschatten</strong>: rechte Stufen-/Podestseite, Innenseite der Treppenwange und linke Türlaibung.",
+      "<strong>Schritt 2 (Treppenwange):</strong> P<sup>s</sup> auf dem Boden fortsetzen, dann an Setzstufe 1 (y = 5), Auftritt 1 (z = 1), Setzstufe 2 (y = 3) und Podest (z = 2) über K → K<sup>s</sup> weiterführen. Die waagrechte Kante wirft ab K<sup>s</sup> einen y-parallelen Schatten bis zur Türschwelle.",
+      "<strong>Schritt 3 (Stange in Strichstärke):</strong> Der Schatten startet im Fußpunkt B (0, 3, 5,75) längs l' über die Wange, fällt die Eigenschattenwand hinab und verläuft am Podest längs l' von B' aus bis zur Vordachecke F<sub>1</sub><sup>s</sup>.",
+      "<strong>Schritt 4 (Vordach):</strong> Die Vorderkante F<sub>1</sub>F<sub>2</sub> wirft ab F<sub>1</sub><sup>s</sup> einen x-parallelen Schatten über das Podest und auf der Hauswand (y = 0); die rechte Kante verbindet die hintere Dachecke mit F<sub>2</sub><sup>s</sup> auf der Hauswand. Die linke Dachkante schneidet in die Türnische ein (Punkt Q<sup>s</sup>).",
+      "<strong>Vollständige Lösung:</strong> Alle Eigen- und Schlagschatten inkl. Türnische (vertikaler Laibungsschatten bis Q<sup>s</sup>), Stangenschatten und Schlagschatten der rechten Stufenseite (R<sup>s</sup>) auf Boden und Hauswand."
+    ];
+
+    const state = {
+      view: "exam",
+      step: 5,
+      yaw: -0.58,
+      pitch: 0.36,
+      zoom: 1.0,
+      azDeg: EXAM_AZ,
+      elDeg: EXAM_EL,
+      showEigen: true,
+      showSchlag: true,
+      showRod: true,
+      showRays: true,
+      showDashed: true
+    };
+
+    function getLight() {
+      const az = state.azDeg * Math.PI / 180;
+      const el = state.elDeg * Math.PI / 180;
+      const horiz = Math.cos(el);
+      return [horiz * Math.cos(az), horiz * Math.sin(az), -Math.sin(el)];
+    }
+
+    function balZ(y) {
+      return y <= 3 ? Z_BAL_TOP : Z_BAL_TOP + (Z_BAL_FRONT - Z_BAL_TOP) * (y - 3) / 4;
+    }
+
+    // ---- 3D Vektor- & Polygon-Helfer ----
+    const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+    const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+    const scale = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+    const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+    const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+    const norm = (v) => { const m = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/m, v[1]/m, v[2]/m]; };
+
+    // 2D Sutherland-Hodgman Polygon Clipping gegen konvexes Clip-Rechteck [u0,u1] x [v0,v1]
+    function clipPoly2D(poly, u0, u1, v0, v1) {
+      const planes = [
+        { inside: (p) => p[0] >= u0, intersect: (a, b) => { const t = (u0 - a[0])/(b[0]-a[0]); return [u0, a[1]+t*(b[1]-a[1])]; } },
+        { inside: (p) => p[0] <= u1, intersect: (a, b) => { const t = (u1 - a[0])/(b[0]-a[0]); return [u1, a[1]+t*(b[1]-a[1])]; } },
+        { inside: (p) => p[1] >= v0, intersect: (a, b) => { const t = (v0 - a[1])/(b[1]-a[1]); return [a[0]+t*(b[0]-a[0]), v0]; } },
+        { inside: (p) => p[1] <= v1, intersect: (a, b) => { const t = (v1 - a[1])/(b[1]-a[1]); return [a[0]+t*(b[0]-a[0]), v1]; } }
+      ];
+      let out = poly;
+      for (const pl of planes) {
+        if (!out.length) return [];
+        const inp = out;
+        out = [];
+        for (let i = 0; i < inp.length; i++) {
+          const cur = inp[i], prev = inp[(i + inp.length - 1) % inp.length];
+          const cin = pl.inside(cur), pin = pl.inside(prev);
+          if (cin) {
+            if (!pin) out.push(pl.intersect(prev, cur));
+            out.push(cur);
+          } else if (pin) {
+            out.push(pl.intersect(prev, cur));
+          }
+        }
+      }
+      return out;
+    }
+
+    // Projiziere 3D-Polygon entlang l auf Ebene dot(P - P0, N) = 0 (nur Teil vor der Ebene: t >= 0!)
+    function projectPolyToPlane(poly3, l, planeP0, planeN) {
+      const denom = dot(l, planeN);
+      if (Math.abs(denom) < 1e-7) return [];
+      // Zuerst Polygon auf Seite dot(P - P0, N) * (-denom) >= 0 clippen (also t >= 0)
+      const sign = denom < 0 ? 1 : -1;
+      const dist = (p) => dot(sub(p, planeP0), planeN) * sign;
+      let clipped = [];
+      for (let i = 0; i < poly3.length; i++) {
+        const cur = poly3[i], prev = poly3[(i + poly3.length - 1) % poly3.length];
+        const dc = dist(cur), dp = dist(prev);
+        if (dc >= -1e-6) {
+          if (dp < -1e-6) {
+            const f = dp / (dp - dc);
+            clipped.push([prev[0]+f*(cur[0]-prev[0]), prev[1]+f*(cur[1]-prev[1]), prev[2]+f*(cur[2]-prev[2])]);
+          }
+          clipped.push(cur);
+        } else if (dp >= -1e-6) {
+          const f = dp / (dp - dc);
+          clipped.push([prev[0]+f*(cur[0]-prev[0]), prev[1]+f*(cur[1]-prev[1]), prev[2]+f*(cur[2]-prev[2])]);
+        }
+      }
+      if (clipped.length < 3) return [];
+      return clipped.map((p) => {
+        const t = dot(sub(planeP0, p), planeN) / denom;
+        return add(p, scale(l, t));
+      });
+    }
+
+    // ---- Projektion 3D -> 2D Bildschirm ----
+    function project(p) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (state.view === "exam") {
+        // Exakte Schrägriss-Basis der Reifeprüfung 2026!
+        const s = Math.min(w / 15.4, h / 17.8) * state.zoom;
+        const Ox = w * 0.37, Oy = h * 0.72;
+        const exX = 0.970 * s, exY = 0.323 * s;
+        const eyX = -0.644 * s, eyY = 0.322 * s;
+        const ezY = -1.000 * s;
+        // Tiefe: V = (0.664, 1.0, 0.537) zeigt zum Betrachter -> größeres dot(p,V) ist weiter vorn!
+        const depth = -(0.664 * p[0] + 1.0 * p[1] + 0.537 * p[2]);
+        return { x: Ox + p[0]*exX + p[1]*eyX, y: Oy + p[0]*exY + p[1]*eyY + p[2]*ezY, z: depth };
+      }
+
+      const cx = 3.5, cy = 2.0, cz = 5.5;
+      const px = p[0] - cx, py = p[1] - cy, pz = p[2] - cz;
+      const base = Math.min(w, h) * 0.056 * state.zoom;
+
+      if (state.view === "top") {
+        return { x: w*0.5 + px*base*1.2, y: h*0.46 + py*base*1.2, z: -pz };
+      }
+      if (state.view === "front") {
+        return { x: w*0.5 + px*base*1.15, y: h*0.54 - pz*base*1.15, z: -py };
+      }
+      if (state.view === "side") {
+        return { x: w*0.5 - py*base*1.15, y: h*0.54 - pz*base*1.15, z: -px };
+      }
+
+      // Freie 3D-Perspektive
+      const cyw = Math.cos(state.yaw), syw = Math.sin(state.yaw);
+      const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+      const x1 = cyw*px + syw*py;
+      const y1 = -syw*px + cyw*py;
+      const z1 = pz;
+      const y2 = cp*y1 - sp*z1;
+      const z2 = sp*y1 + cp*z1;
+      const dist = 26;
+      const persp = dist / Math.max(4, dist - y2);
+      return { x: w*0.5 + x1*base*1.32*persp, y: h*0.54 - z2*base*1.32*persp, z: -y2 };
+    }
+
+    // ---- Modell-Flächen & Schattenwerfer ----
+    function buildScene(l) {
+      // Schattenwerfende Polygone nach Konstruktionsschritt kategorisiert:
+      // cat: 2=Treppenwange, 4=Vordach, 5=Türnische/Stufen
+      const casters = [
+        // Treppenwange (cat 2)
+        { cat: 2, pts: [[1,7,0],[1,7,Z_BAL_FRONT],[1,3,Z_BAL_TOP],[1,0,Z_BAL_TOP],[1,0,0]] },
+        { cat: 2, pts: [[0,7,Z_BAL_FRONT],[1,7,Z_BAL_FRONT],[1,3,Z_BAL_TOP],[0,3,Z_BAL_TOP]] },
+        { cat: 2, pts: [[0,3,Z_BAL_TOP],[1,3,Z_BAL_TOP],[1,0,Z_BAL_TOP],[0,0,Z_BAL_TOP]] },
+        { cat: 2, pts: [[0,7,0],[1,7,0],[1,7,Z_BAL_FRONT],[0,7,Z_BAL_FRONT]] },
+        // Vordach (cat 4)
+        { cat: 4, pts: [[0,0,Z_ROOF_BACK],[6,0,Z_ROOF_BACK],[6,3,Z_ROOF_FRONT],[0,3,Z_ROOF_FRONT]] },
+        // Türnische / Hauswand-Öffnung (cat 5)
+        { cat: 5, pts: [[1,0,2],[1,0,Z_DOOR_TOP],[1,-1,Z_DOOR_TOP],[1,-1,2]] },
+        { cat: 5, pts: [[1,0,Z_DOOR_TOP],[5,0,Z_DOOR_TOP],[5,-1,Z_DOOR_TOP],[1,-1,Z_DOOR_TOP]] },
+        // Stufen & Podest rechte Seite (cat 5)
+        { cat: 5, pts: [[7,0,0],[7,3,0],[7,3,2],[7,0,2]] },
+        { cat: 5, pts: [[7,3,0],[7,5,0],[7,5,1],[7,3,1]] },
+        { cat: 5, pts: [[1,0,2],[7,0,2],[7,3,2],[1,3,2]] },
+        { cat: 5, pts: [[1,3,1],[7,3,1],[7,5,1],[1,5,1]] }
+      ];
+
+      // Empfangsflächen (alle mit konvexem Rechteck [u0,u1]x[v0,v1] und 2D<->3D-Mapping!)
+      const receivers = [
+        // Boden z = 0 (y >= 0)
+        {
+          id: "ground", n: [0,0,1], p0: [0,0,0], u0: -1.5, u1: 12.5, v0: 0, v1: 8.5,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 0],
+          base: [[-1.5,0,0],[12.5,0,0],[12.5,8.5,0],[-1.5,8.5,0]], fill: "#fafbfd", noBorder: true, sortBias: 16
+        },
+        // Hauswand y = 0 (3 Rechtecke rund um die Türöffnung x in [1,5], z in [2, Z_DOOR_TOP])
+        {
+          id: "wall_L", n: [0,1,0], p0: [0,0,0], u0: -1.5, u1: 1.0, v0: 0, v1: 14.2,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 0, q[1]],
+          base: [[-1.5,0,0],[1,0,0],[1,0,14.2],[-1.5,0,14.2]], fill: "#f7f9fc", noBorder: true, sortBias: 12
+        },
+        {
+          id: "wall_R", n: [0,1,0], p0: [0,0,0], u0: 5.0, u1: 12.5, v0: 0, v1: 14.2,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 0, q[1]],
+          base: [[5,0,0],[12.5,0,0],[12.5,0,14.2],[5,0,14.2]], fill: "#f7f9fc", noBorder: true, sortBias: 12
+        },
+        {
+          id: "wall_T", n: [0,1,0], p0: [0,0,0], u0: 1.0, u1: 5.0, v0: Z_DOOR_TOP, v1: 14.2,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 0, q[1]],
+          base: [[1,0,Z_DOOR_TOP],[5,0,Z_DOOR_TOP],[5,0,14.2],[1,0,14.2]], fill: "#f7f9fc", noBorder: true, sortBias: 12
+        },
+        // Türnische Rückwand y = -1 (HINTER der Hauswand y = 0!)
+        {
+          id: "door_back", n: [0,1,0], p0: [0,-1,0], u0: 1.0, u1: 5.0, v0: 2.0, v1: Z_DOOR_TOP,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], -1, q[1]],
+          base: [[1,-1,2],[5,-1,2],[5,-1,Z_DOOR_TOP],[1,-1,Z_DOOR_TOP]], fill: "#ffffff", sortBias: 26
+        },
+        // Türnische Boden z = 2, y in [-1,0]
+        {
+          id: "door_floor", n: [0,0,1], p0: [0,0,2], u0: 1.0, u1: 5.0, v0: -1.0, v1: 0.0,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 2],
+          base: [[1,-1,2],[5,-1,2],[5,0,2],[1,0,2]], fill: "#ffffff", sortBias: 24
+        },
+        // Podest z = 2
+        {
+          id: "landing", n: [0,0,1], p0: [0,0,2], u0: 1.0, u1: 7.0, v0: 0.0, v1: 3.0,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 2],
+          base: [[1,0,2],[7,0,2],[7,3,2],[1,3,2]], fill: "#ffffff", sortBias: 4
+        },
+        // Setzstufe 2 (y = 3, z in [1,2])
+        {
+          id: "riser2", n: [0,1,0], p0: [0,3,0], u0: 1.0, u1: 7.0, v0: 1.0, v1: 2.0,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 3, q[1]],
+          base: [[1,3,1],[7,3,1],[7,3,2],[1,3,2]], fill: "#ffffff", sortBias: 2
+        },
+        // Auftritt 1 (z = 1, y in [3,5])
+        {
+          id: "tread1", n: [0,0,1], p0: [0,0,1], u0: 1.0, u1: 7.0, v0: 3.0, v1: 5.0,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], 1],
+          base: [[1,3,1],[7,3,1],[7,5,1],[1,5,1]], fill: "#ffffff", sortBias: 0
+        },
+        // Setzstufe 1 (y = 5, z in [0,1])
+        {
+          id: "riser1", n: [0,1,0], p0: [0,5,0], u0: 1.0, u1: 7.0, v0: 0.0, v1: 1.0,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 5, q[1]],
+          base: [[1,5,0],[7,5,0],[7,5,1],[1,5,1]], fill: "#ffffff", sortBias: -2
+        },
+        // Treppenwange Stirnfläche vorn (y = 7)
+        {
+          id: "bal_front", n: [0,1,0], p0: [0,7,0], u0: 0.0, u1: 1.0, v0: 0.0, v1: Z_BAL_FRONT,
+          to2: (p) => [p[0], p[2]], to3: (q) => [q[0], 7, q[1]],
+          base: [[0,7,0],[1,7,0],[1,7,Z_BAL_FRONT],[0,7,Z_BAL_FRONT]], fill: "#ffffff", sortBias: -4
+        },
+        // Treppenwange schräge Oberseite
+        {
+          id: "bal_slope", n: norm([0, Z_BAL_TOP - Z_BAL_FRONT, 4]), p0: [0,3,Z_BAL_TOP], u0: 0.0, u1: 1.0, v0: 3.0, v1: 7.0,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], balZ(q[1])],
+          base: [[0,3,Z_BAL_TOP],[1,3,Z_BAL_TOP],[1,7,Z_BAL_FRONT],[0,7,Z_BAL_FRONT]], fill: "#ffffff", sortBias: -4
+        },
+        // Treppenwange waagrechte Oberseite
+        {
+          id: "bal_top", n: [0,0,1], p0: [0,0,Z_BAL_TOP], u0: 0.0, u1: 1.0, v0: 0.0, v1: 3.0,
+          to2: (p) => [p[0], p[1]], to3: (q) => [q[0], q[1], Z_BAL_TOP],
+          base: [[0,0,Z_BAL_TOP],[1,0,Z_BAL_TOP],[1,3,Z_BAL_TOP],[0,3,Z_BAL_TOP]], fill: "#ffffff", sortBias: -3
+        },
+        // Linke Außenseite Treppenwange (in 3D sichtbar)
+        {
+          id: "bal_left", n: [-1,0,0], p0: [0,0,0], u0: 0, u1: 7, v0: 0, v1: Z_BAL_TOP,
+          to2: (p) => [p[1], p[2]], to3: (q) => [0, q[0], q[1]],
+          base: [[0,0,0],[0,7,0],[0,7,Z_BAL_FRONT],[0,3,Z_BAL_TOP],[0,0,Z_BAL_TOP]], fill: "#ffffff", sortBias: 1, noShadow: true
+        },
+        // Eigenschatten-Flächen (facing +x)
+        {
+          id: "door_jamb_L", n: [1,0,0], p0: [1,0,0],
+          base: [[1,-1,2],[1,0,2],[1,0,Z_DOOR_TOP],[1,-1,Z_DOOR_TOP]], fill: "#ffffff", isEigenCandidate: true, sortBias: 20
+        },
+        {
+          id: "door_jamb_R", n: [-1,0,0], p0: [5,0,0],
+          base: [[5,-1,2],[5,0,2],[5,0,Z_DOOR_TOP],[5,-1,Z_DOOR_TOP]], fill: "#ffffff", isEigenCandidate: true, sortBias: 20, noShadow: true
+        },
+        {
+          id: "bal_right", n: [1,0,0], p0: [1,0,0],
+          base: [[1,0,0],[1,7,0],[1,7,Z_BAL_FRONT],[1,3,Z_BAL_TOP],[1,0,Z_BAL_TOP]], fill: "#ffffff", isEigenCandidate: true, sortBias: -2
+        },
+        {
+          id: "steps_right", n: [1,0,0], p0: [7,0,0],
+          base: [[7,0,0],[7,5,0],[7,5,1],[7,3,1],[7,3,2],[7,0,2]], fill: "#ffffff", isEigenCandidate: true, sortBias: -1
+        },
+        // Vordach (Oberseite & Unterseite)
+        {
+          id: "canopy", n: norm([0, Z_ROOF_BACK - Z_ROOF_FRONT, 3]), p0: [0,0,Z_ROOF_BACK],
+          base: [[0,0,Z_ROOF_BACK],[6,0,Z_ROOF_BACK],[6,3,Z_ROOF_FRONT],[0,3,Z_ROOF_FRONT]], fill: "#ffffff", sortBias: -14, noShadow: true
+        }
+      ];
+
+      // Schattenpolygone pro Empfangsfläche vorab berechnen (für aktuellen Schritt)
+      receivers.forEach((rec) => {
+        rec.inEigen = dot(rec.n, l) > 1e-5;
+        rec.shadows = [];
+        if (rec.noShadow || rec.inEigen || !state.showSchlag || state.step < 2) return;
+        for (const c of casters) {
+          if (c.cat > state.step) continue;
+          // Vermeide Selbstprojektion der Türwand auf die Hauswand y=0
+          if (rec.id.startsWith("wall_") && c.cat === 5 && c.pts[0][1] <= 0 && c.pts[2][1] <= 0) continue;
+          // Podest/Stufen werfen nur auf Boden & Wand, nicht nach oben
+          if (rec.id === "landing" && c.cat === 5) continue;
+          const proj3 = projectPolyToPlane(c.pts, l, rec.p0, rec.n);
+          if (proj3.length < 3) continue;
+          const poly2 = proj3.map(rec.to2);
+          const clipped2 = clipPoly2D(poly2, rec.u0, rec.u1, rec.v0, rec.v1);
+          if (clipped2.length >= 3) {
+            rec.shadows.push(clipped2.map(rec.to3));
+          }
+        }
+      });
+
+      return receivers;
+    }
+
+    function drawPoly(pts3, fill, stroke, lineWidth = 1.4, dash = null) {
+      const p2 = pts3.map(project);
+      ctx.beginPath();
+      ctx.moveTo(p2[0].x, p2[0].y);
+      for (let i = 1; i < p2.length; i++) ctx.lineTo(p2[i].x, p2[i].y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lineWidth;
+        if (dash) ctx.setLineDash(dash);
+        ctx.stroke();
+        if (dash) ctx.setLineDash([]);
+      }
+    }
+
+    function drawLine3(a, b, stroke, width = 1.5, dash = null) {
+      const pa = project(a), pb = project(b);
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      if (dash) ctx.setLineDash(dash);
+      ctx.stroke();
+      if (dash) ctx.setLineDash([]);
+    }
+
+    function drawPoint3(p, label, color = "#a93226", ox = 6, oy = -4) {
+      const q = project(p);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(q.x, q.y, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+      if (label) {
+        ctx.font = "700 11.5px 'Segoe UI', system-ui, sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        const tw = ctx.measureText(label).width;
+        ctx.fillRect(q.x + ox - 2, q.y + oy - 10, tw + 4, 13);
+        ctx.fillStyle = color;
+        ctx.fillText(label, q.x + ox, q.y + oy);
+      }
+    }
+
+    function draw() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      const l = getLight();
+      const receivers = buildScene(l);
+
+      // Sortierung von hinten nach vorn (Painter's Algorithm + stabile Priorität)
+      const items = receivers.map((rec) => {
+        const ps = rec.base.map(project);
+        const avgZ = ps.reduce((s, p) => s + p.z, 0) / ps.length;
+        return { rec, z: avgZ + (rec.sortBias || 0) * 0.45 };
+      });
+      items.sort((a, b) => b.z - a.z);
+
+      for (const { rec } of items) {
+        const showEigenNow = state.showEigen && state.step >= 1 && rec.inEigen;
+        const baseFill = showEigenNow ? "#c5d9ef" : rec.fill;
+        drawPoly(rec.base, baseFill, rec.noBorder ? null : "#182230", 1.5);
+
+        // Schlagschatten auf dieser Empfangsfläche (einheitliche Füllung + dicker äußerer Rand ohne Innenlinien!)
+        if (rec.shadows.length) {
+          const b2 = rec.base.map(project);
+          const cw = maskCanvas.width, ch = maskCanvas.height;
+          mctx.save();
+          mctx.setTransform(1, 0, 0, 1, 0, 0);
+          mctx.clearRect(0, 0, cw, ch);
+          mctx.restore();
+
+          mctx.save();
+          mctx.beginPath();
+          mctx.moveTo(b2[0].x, b2[0].y);
+          for (let i = 1; i < b2.length; i++) mctx.lineTo(b2[i].x, b2[i].y);
+          mctx.closePath();
+          mctx.clip();
+
+          mctx.beginPath();
+          for (const sp of rec.shadows) {
+            const sp2 = sp.map(project);
+            mctx.moveTo(sp2[0].x, sp2[0].y);
+            for (let i = 1; i < sp2.length; i++) mctx.lineTo(sp2[i].x, sp2[i].y);
+            mctx.closePath();
+          }
+          mctx.fillStyle = "#e0a052";
+          mctx.fill("nonzero");
+          mctx.restore();
+
+          // Exakter 2.2px-Außenrand nur um die Vereinigung aller Schlagschatten dieser Fläche
+          bctx.save();
+          bctx.setTransform(1, 0, 0, 1, 0, 0);
+          bctx.clearRect(0, 0, cw, ch);
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const rPx = 2.2 * dpr;
+          for (let k = 0; k < 12; k++) {
+            const ang = (k * Math.PI * 2) / 12;
+            bctx.drawImage(maskCanvas, Math.cos(ang) * rPx, Math.sin(ang) * rPx);
+          }
+          bctx.globalCompositeOperation = "source-in";
+          bctx.fillStyle = "#965214";
+          bctx.fillRect(0, 0, cw, ch);
+          bctx.globalCompositeOperation = "destination-out";
+          bctx.drawImage(maskCanvas, 0, 0);
+          bctx.globalCompositeOperation = "source-over";
+          bctx.restore();
+
+          // Füllung + dicken äußeren Rand sauber auf die Fläche clippen
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(b2[0].x, b2[0].y);
+          for (let i = 1; i < b2.length; i++) ctx.lineTo(b2[i].x, b2[i].y);
+          ctx.closePath();
+          ctx.clip();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = 0.45;
+          ctx.drawImage(maskCanvas, 0, 0);
+          ctx.globalAlpha = 0.95;
+          ctx.drawImage(borderCanvas, 0, 0);
+          ctx.restore();
+
+          if (!rec.noBorder) drawPoly(rec.base, null, "#182230", 1.5);
+        }
+      }
+
+      // Hauswand-Bodenlinie & Türrahmen sauber nachziehen
+      drawLine3([-1.5, 0, 0], [0, 0, 0], "#182230", 2.0);
+      drawLine3([7, 0, 0], [12.5, 0, 0], "#182230", 2.0);
+      drawLine3([1, 0, Z_BAL_TOP], [1, 0, Z_DOOR_TOP], "#182230", 1.8);
+      drawLine3([5, 0, 2], [5, 0, Z_DOOR_TOP], "#182230", 1.8);
+      drawLine3([1, -1, 2], [1, -1, Z_DOOR_TOP], "#182230", 1.6);
+
+      // Verdeckte Kanten der Türnische (gestrichelt)
+      if (state.showDashed) {
+        const dc = "rgba(75, 92, 112, 0.72)";
+        drawLine3([1, 0, Z_DOOR_TOP], [5, 0, Z_DOOR_TOP], dc, 1.2, [5, 4]);
+        drawLine3([1, -1, Z_DOOR_TOP], [5, -1, Z_DOOR_TOP], dc, 1.2, [5, 4]);
+        drawLine3([1, 0, Z_DOOR_TOP], [1, -1, Z_DOOR_TOP], dc, 1.2, [5, 4]);
+        drawLine3([5, 0, Z_DOOR_TOP], [5, -1, Z_DOOR_TOP], dc, 1.2, [5, 4]);
+        drawLine3([5, -1, 2], [5, -1, Z_DOOR_TOP], dc, 1.2, [5, 4]);
+        drawLine3([5, 0, 2], [5, -1, 2], dc, 1.2, [5, 4]);
+      }
+
+      // Stange in Strichstärke (x = 0, y = 3, z = 5.75..11.94)
+      drawLine3([0, 3, Z_BAL_TOP], [0, 3, Z_ROOF_FRONT], "#182230", 2.2);
+
+      // Schatten der Stange (ab Schritt 3)
+      const castZ = (p, zt) => { const t = (zt - p[2]) / l[2]; return [p[0]+t*l[0], p[1]+t*l[1], zt]; };
+      const castY = (p, yt) => { const t = (yt - p[1]) / l[1]; return [p[0]+t*l[0], yt, p[2]+t*l[2]]; };
+
+      const pFL = [0, 3, Z_ROOF_FRONT];
+      const pFL_land = castZ(pFL, 2);
+      const pFL_wall = castY(pFL, 0);
+
+      if (state.showRod && state.step >= 3 && l[0] > 0.01) {
+        const tEdge = 1.0 / l[0];
+        const yEdge = 3 + tEdge * l[1];
+        if (yEdge >= 0 && yEdge <= 3) {
+          drawLine3([0, 3, Z_BAL_TOP], [1, yEdge, Z_BAL_TOP], "#8a4310", 2.8);
+        }
+        // Auf Podest (z = 2): von Austritt aus Treppenwangen-Schatten bis F1^s (bzw. Hauswand y = 0)
+        const kShadow = castZ([1, 3, Z_BAL_TOP], 2);
+        const tStart = (kShadow[0] - 0) / l[0];
+        const pStart = [tStart * l[0], 3 + tStart * l[1], 2];
+        const pEnd = pFL_land[1] >= 0 ? pFL_land : [(-3/l[1])*l[0], 0, 2];
+        if (pEnd[0] > pStart[0] && pStart[1] >= 0 && pStart[1] <= 3) {
+          drawLine3(pStart, [Math.min(7, pEnd[0]), pEnd[1], 2], "#8a4310", 2.8);
+        }
+        if (pFL_land[1] < 0 && pFL_wall[2] >= 2) {
+          drawLine3([(-3/l[1])*l[0], 0, 2], pFL_wall, "#8a4310", 2.8);
+        }
+      }
+
+      // Gegebener Lichtstrahl an der vorderen Kante P -> P^s (immer sichtbar wie auf dem Prüfungsblatt!)
+      const pP = [1, 7, Z_BAL_FRONT], pPf = [1, 7, 0];
+      const pPs = castZ(pP, 0);
+      drawLine3(pP, pPs, "#2b3a4a", 1.15);
+      drawLine3(pPf, pPs, "#2b3a4a", 1.15);
+
+      // Konstruktionslinien & Beschriftungen
+      if (state.showRays) {
+        const rayCol = "rgba(175, 58, 38, 0.78)";
+        const grdCol = "rgba(34, 62, 92, 0.68)";
+        drawPoint3(pP, "P", "#223e5c", -16, -4);
+        drawPoint3(pPf, "P'", "#223e5c", -18, 12);
+        drawPoint3(pPs, "Pˢ", "#a93226", -4, 15);
+
+        if (state.step >= 2) {
+          const pK = [1, 3, Z_BAL_TOP], pKs = castZ(pK, 2);
+          drawLine3(pK, pKs, rayCol, 1.2, [5, 4]);
+          drawLine3([1, 3, 2], pKs, grdCol, 1.1, [5, 3, 1.5, 3]);
+          drawPoint3(pK, "K", "#223e5c", 6, 4);
+          drawPoint3(pKs, "Kˢ", "#a93226", -22, 12);
+        }
+        if (state.step >= 3) {
+          const pB = [0, 3, Z_BAL_TOP], pBf = [0, 3, 2];
+          drawLine3(pFL, pFL_land[1] >= 0 ? pFL_land : pFL_wall, rayCol, 1.25, [5, 4]);
+          drawLine3(pB, pBf, grdCol, 1.1, [5, 3, 1.5, 3]);
+          drawLine3(pBf, pFL_land[1] >= 0 ? pFL_land : [(-3/l[1])*l[0], 0, 2], grdCol, 1.1, [5, 3, 1.5, 3]);
+          drawPoint3(pFL, "F₁", "#223e5c", -22, -4);
+          drawPoint3(pB, "B", "#223e5c", -18, 2);
+          drawPoint3(pFL_land[1] >= 0 ? pFL_land : pFL_wall, "F₁ˢ", "#a93226", 6, 12);
+        }
+        if (state.step >= 4) {
+          const pFR = [6, 3, Z_ROOF_FRONT], pFRw = castY(pFR, 0);
+          drawLine3(pFR, pFRw, rayCol, 1.2, [5, 4]);
+          drawPoint3(pFR, "F₂", "#223e5c", -6, 14);
+        }
+        if (state.step >= 5) {
+          const pR = [7, 3, 2], pRs = castZ(pR, 0);
+          drawLine3(pR, pRs, rayCol, 1.2, [5, 4]);
+          drawLine3([7, 3, 0], pRs, grdCol, 1.1, [5, 3, 1.5, 3]);
+          drawPoint3(pRs, "Rˢ", "#a93226", 6, 10);
+        }
+      }
+
+      // Vordach-Umriss immer sauber obenauf
+      drawPoly([[0,0,Z_ROOF_BACK],[6,0,Z_ROOF_BACK],[6,3,Z_ROOF_FRONT],[0,3,Z_ROOF_FRONT]], "#ffffff", "#182230", 1.8);
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const cw = Math.max(1, Math.round(rect.width * dpr));
+      const ch = Math.max(1, Math.round(rect.height * dpr));
+      canvas.width = maskCanvas.width = borderCanvas.width = cw;
+      canvas.height = maskCanvas.height = borderCanvas.height = ch;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    // ---- Interaktion (Maus & Touch) ----
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      if (state.view !== "persp") {
+        state.view = "persp";
+        document.querySelectorAll("#viewBtns .vbtn").forEach((b) => b.classList.toggle("active", b.dataset.view === "persp"));
+      }
+      state.yaw += (e.clientX - lastX) * 0.008;
+      state.pitch = Math.max(-0.4, Math.min(1.4, state.pitch + (e.clientY - lastY) * 0.007));
+      lastX = e.clientX; lastY = e.clientY;
+      draw();
+    });
+    canvas.addEventListener("pointerup", () => { dragging = false; });
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      state.zoom = Math.max(0.55, Math.min(2.2, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+      draw();
+    }, { passive: false });
+
+    document.querySelectorAll("#viewBtns .vbtn[data-view]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.view = b.dataset.view;
+        state.zoom = 1.0;
+        document.querySelectorAll("#viewBtns .vbtn[data-view]").forEach((x) => x.classList.toggle("active", x === b));
+        draw();
+      });
+    });
+
+    function setStep(s) {
+      state.step = s;
+      document.querySelectorAll("#stepBtns .step-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.step) === s));
+      document.getElementById("stepDesc").innerHTML = STEP_TEXTS[s];
+      draw();
+    }
+    document.querySelectorAll("#stepBtns .step-btn").forEach((b) => {
+      b.addEventListener("click", () => setStep(Number(b.dataset.step)));
+    });
+
+    const chkMap = [
+      ["chkEigen", "showEigen"],
+      ["chkSchlag", "showSchlag"],
+      ["chkRod", "showRod"],
+      ["chkRays", "showRays"],
+      ["chkDashed", "showDashed"]
+    ];
+    chkMap.forEach(([id, key]) => {
+      document.getElementById(id).addEventListener("change", (e) => {
+        state[key] = e.target.checked;
+        draw();
+      });
+    });
+
+    const azS = document.getElementById("azSlider"), elS = document.getElementById("elSlider");
+    function syncLightUI() {
+      azS.value = state.azDeg.toFixed(1);
+      elS.value = state.elDeg.toFixed(1);
+      document.getElementById("azOut").textContent = `${state.azDeg.toFixed(1).replace(".", ",")}°`;
+      document.getElementById("elOut").textContent = `${state.elDeg.toFixed(1).replace(".", ",")}°`;
+    }
+    azS.addEventListener("input", () => { state.azDeg = Number(azS.value); syncLightUI(); draw(); });
+    elS.addEventListener("input", () => { state.elDeg = Number(elS.value); syncLightUI(); draw(); });
+    document.getElementById("resetExamBtn").addEventListener("click", () => {
+      state.azDeg = EXAM_AZ; state.elDeg = EXAM_EL; state.view = "exam"; state.zoom = 1.0;
+      document.querySelectorAll("#viewBtns .vbtn").forEach((x) => x.classList.toggle("active", x.dataset.view === "exam"));
+      syncLightUI();
+      setStep(5);
+    });
+
+    // ---- Passwortschutz (reines JS SHA-256, funktioniert auch offline via file://) ----
+    function sha256(str) {
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      const bytes = Array.from(new TextEncoder().encode(str));
+      const bitLen = bytes.length * 8;
+      bytes.push(0x80);
+      while ((bytes.length % 64) !== 56) bytes.push(0);
+      for (let i = 7; i >= 0; i--) bytes.push((bitLen / Math.pow(2, i * 8)) & 0xff);
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let off = 0; off < bytes.length; off += 64) {
+        const W = new Array(64);
+        for (let i = 0; i < 16; i++) {
+          W[i] = (bytes[off+i*4]<<24)|(bytes[off+i*4+1]<<16)|(bytes[off+i*4+2]<<8)|bytes[off+i*4+3];
+        }
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(W[i-15],7)^rotr(W[i-15],18)^(W[i-15]>>>3);
+          const s1 = rotr(W[i-2],17)^rotr(W[i-2],19)^(W[i-2]>>>10);
+          W[i] = (W[i-16]+s0+W[i-7]+s1)|0;
+        }
+        let [a,b,c,d,e,f,g,h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e,6)^rotr(e,11)^rotr(e,25);
+          const ch = (e&f)^((~e)&g);
+          const t1 = (h+S1+ch+K[i]+W[i])|0;
+          const S0 = rotr(a,2)^rotr(a,13)^rotr(a,22);
+          const maj = (a&b)^(a&c)^(b&c);
+          const t2 = (S0+maj)|0;
+          h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+        }
+        H = H.map((v, idx) => (v + [a,b,c,d,e,f,g,h][idx]) | 0);
+      }
+      return H.map((v) => (v >>> 0).toString(16).padStart(8, "0")).join("");
+    }
+
+    const EXPECTED_HASH = "8bd45e0c73f946233f51048df16abe4d0ea7a980e5880eae4203acd9197f59cb";
+    const UNLOCK_KEY = "dg_rp2026_hauseingang_unlocked";
+    let unlocked = false;
+
+    function unlockApp() {
+      unlocked = true;
+      document.getElementById("lockScreen").classList.add("hidden");
+      document.getElementById("appHeader").classList.remove("app-hidden");
+      document.getElementById("appWorkspace").classList.remove("app-hidden");
+      syncLightUI();
+      setStep(5);
+      resize();
+    }
+
+    function lockApp() {
+      unlocked = false;
+      try { sessionStorage.removeItem(UNLOCK_KEY); } catch {}
+      document.getElementById("lockScreen").classList.remove("hidden");
+      document.getElementById("appHeader").classList.add("app-hidden");
+      document.getElementById("appWorkspace").classList.add("app-hidden");
+      document.getElementById("lockInput").value = "";
+      document.getElementById("lockErr").textContent = "";
+      document.getElementById("lockInput").focus();
+    }
+
+    document.getElementById("lockForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = document.getElementById("lockInput").value.trim();
+      if (sha256(val) === EXPECTED_HASH) {
+        try { sessionStorage.setItem(UNLOCK_KEY, "1"); } catch {}
+        unlockApp();
+      } else {
+        document.getElementById("lockErr").textContent = "Falsches Passwort. Bitte erneut versuchen.";
+        document.getElementById("lockInput").select();
+      }
+    });
+
+    document.getElementById("relockBtn").addEventListener("click", lockApp);
+
+    window.addEventListener("resize", () => { if (unlocked) resize(); });
+    try {
+      if (sessionStorage.getItem(UNLOCK_KEY) === "1") unlockApp();
+    } catch {}
+  </script>
+</body>
+</html>
