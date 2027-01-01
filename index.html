@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Interaktive Mathe-Übungen</title>
+  <title>Mathematik &amp; DG – Übungen &amp; Materialien</title>
   <style>
     :root {
       --bg: #f5f7fa;
@@ -13,10 +13,13 @@
       --muted: #5a6779;
       --border: #dde3ec;
       --navy: #223e5c;
+      --navy-hover: #172b42;
       --navy-soft: #edf3f9;
       --emerald: #1b6e50;
+      --emerald-hover: #14543c;
       --emerald-soft: #eaf6f1;
       --copper: #a46034;
+      --copper-soft: #fbf3ed;
     }
 
     * { box-sizing: border-box; }
@@ -36,7 +39,7 @@
     }
 
     .head-inner {
-      max-width: 860px;
+      max-width: 880px;
       margin: 0 auto;
       padding: 14px 16px;
       display: flex;
@@ -46,16 +49,17 @@
 
     .brand-bar {
       width: 4px;
-      height: 30px;
+      height: 32px;
       border-radius: 99px;
       background: linear-gradient(180deg, var(--navy), var(--copper));
+      flex-shrink: 0;
     }
 
     header h1 { margin: 0; font-size: 1.15rem; color: var(--navy); }
     header p { margin: 1px 0 0; font-size: 0.8rem; color: var(--muted); }
 
     main {
-      max-width: 860px;
+      max-width: 880px;
       margin: 14px auto 36px;
       padding: 0 16px;
     }
@@ -71,13 +75,16 @@
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      padding: 5px 12px;
+      padding: 6px 12px;
       border-radius: 8px;
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
+    .pill:hover { border-color: var(--navy); }
     .pill.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .pill.dg-pill.active { background: var(--copper); border-color: var(--copper); color: #fff; }
 
     .list-wrap {
       background: var(--surface);
@@ -91,20 +98,21 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 15px;
+      padding: 13px 15px;
       border-bottom: 1px solid #edf1f6;
       border-left: 3.5px solid var(--navy);
       flex-wrap: wrap;
     }
+    .item.is-dg { border-left-color: var(--copper); }
     .item:last-child { border-bottom: none; }
 
-    .item-left { flex: 1; min-width: 220px; }
+    .item-left { flex: 1; min-width: 230px; }
 
     .meta {
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-bottom: 3px;
+      margin-bottom: 4px;
       flex-wrap: wrap;
     }
 
@@ -116,6 +124,7 @@
       padding: 1px 7px;
       border-radius: 5px;
     }
+    .item.is-dg .code { background: var(--copper); }
 
     .grade {
       font-size: 0.74rem;
@@ -125,6 +134,7 @@
       padding: 1px 7px;
       border-radius: 5px;
     }
+    .item.is-dg .grade { background: var(--copper-soft); color: var(--copper); }
 
     .done-badge {
       font-size: 0.74rem;
@@ -147,8 +157,38 @@
       padding: 8px 14px;
       border-radius: 8px;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
-    a.start-btn:hover { background: #14543c; }
+    a.start-btn:hover { background: var(--emerald-hover); }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    a.doc-btn {
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.79rem;
+      padding: 6px 10px;
+      border-radius: 7px;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--text);
+      transition: background 0.14s, border-color 0.14s;
+    }
+    a.doc-btn:hover { border-color: var(--navy); background: var(--navy-soft); color: var(--navy); }
+    a.doc-btn.student { background: var(--navy-soft); border-color: #c7d7e9; color: var(--navy); }
+    a.doc-btn.student:hover { background: #dce8f5; }
+    a.doc-btn.solution { background: var(--emerald-soft); border-color: #b7e0cf; color: var(--emerald); }
+    a.doc-btn.solution:hover { background: #d6efe5; }
+    a.doc-btn.slides { background: var(--navy); border-color: var(--navy); color: #fff; }
+    a.doc-btn.slides:hover { background: var(--navy-hover); border-color: var(--navy-hover); color: #fff; }
 
     .empty {
       padding: 24px 16px;
@@ -157,6 +197,13 @@
       font-size: 0.88rem;
       display: none;
     }
+
+    @media (max-width: 560px) {
+      .item { padding: 12px 13px; gap: 10px; }
+      .btn-group { width: 100%; }
+      a.doc-btn { flex: 1 1 auto; text-align: center; padding: 7px 9px; }
+      a.start-btn { width: 100%; justify-content: center; }
+    }
   </style>
 </head>
 <body>
@@ -164,8 +211,8 @@
     <div class="head-inner">
       <div class="brand-bar"></div>
       <div>
-        <h1>Interaktive Mathematik-Übungen</h1>
-        <p>Handy, Tablet &amp; Smartboard · Wähle deine Schulstufe und Übungsnummer</p>
+        <h1>Mathematik &amp; DG – Übungen &amp; Materialien</h1>
+        <p>Handy, Tablet &amp; Smartboard · Wähle deine Schulstufe oder Darstellende Geometrie</p>
       </div>
     </div>
   </header>
@@ -177,11 +224,12 @@
       <button class="pill" data-g="10">10. Schulstufe</button>
       <button class="pill" data-g="11">11. Schulstufe</button>
       <button class="pill" data-g="12">12. Schulstufe</button>
+      <button class="pill dg-pill" data-g="dg">Darstellende Geometrie</button>
     </div>
 
     <div class="list-wrap">
       <div id="appList"></div>
-      <div class="empty" id="emptyMsg">Für diese Schulstufe sind noch keine Online-Übungen eingetragen.</div>
+      <div class="empty" id="emptyMsg">Für diese Auswahl sind noch keine Online-Materialien eingetragen.</div>
     </div>
   </main>
 
@@ -190,14 +238,16 @@
       {
         code: "9.3",
         grade: "09",
+        subj: "M",
         gradeLabel: "09. Schulstufe",
         title: "Funktionen transformieren: g(x) = a · f(x − c) + d",
-        desc: "Grundfunktionen x³, |x|, 1/x, √x & x² mit GeoGebra strecken, stauchen, spiegeln, verschieben & 8er-Übungsrunde.",
+        desc: "Grundfunktionen x<sup>3</sup>, |x|, 1/x, √x &amp; x<sup>2</sup> mit GeoGebra strecken, stauchen, spiegeln, verschieben &amp; 8er-Übungsrunde.",
         href: "funktionen-verschiebung.html"
       },
       {
         code: "12.2",
         grade: "12",
+        subj: "M",
         gradeLabel: "12. Schulstufe",
         title: "Integralrechnung – Interaktiver Trainer (Ober-/Untersummen & Grenzen)",
         desc: "Ober- und Untersummen (U<sub>n</sub>, O<sub>n</sub>), Vorzeichenwechsel &amp; Flächenbilanz, unbekannte Integrationsgrenzen (Polynome, e<sup>kx</sup>, a<sup>kx</sup>) sowie 8er-Übungsrunde.",
@@ -206,10 +256,53 @@
       {
         code: "12.DG",
         grade: "12",
+        subj: "DG",
         gradeLabel: "12. Schulstufe · DG",
         title: "Durchdringung: Regenrinne & Fallrohr (3D-Modell)",
-        desc: "Interaktive 3D-Visualisierung mit Frontalriss, Grund-/Auf-/Kreuzriss, Tangentialebenen τ₁, τ₂ in P₄ und Radienverhältnis r/R (inkl. Zerfall r = R).",
+        desc: "Interaktive 3D-Visualisierung mit Frontalriss, Grund-/Auf-/Kreuzriss, Tangentialebenen τ<sub>1</sub>, τ<sub>2</sub> in P<sub>4</sub> und Radienverhältnis r/R (inkl. Zerfall r = R).",
         href: "regenrinne-durchdringung-3d.html"
+      },
+      {
+        code: "12.DG",
+        grade: "12",
+        subj: "DG",
+        gradeLabel: "12. Schulstufe · Zentralprojektion",
+        title: "Würfel mit Inkreisen (Angabe, Lösung & 15 Folien)",
+        desc: "Zentralprojektion mit nur 2 Linien ab O′: 3 Seitenflächen-Inkreise über je 8 Punkte &amp; Rhombus-Tangenten, inkl. Schritt-für-Schritt-Präsentation.",
+        links: [
+          { label: "Angabe", href: "dg/zentralprojektion/01_wuerfel_mit_inkreisen/AB_Wuerfel_mit_Inkreisen_Schueler.pdf", kind: "student" },
+          { label: "Lösung", href: "dg/zentralprojektion/01_wuerfel_mit_inkreisen/AB_Wuerfel_mit_Inkreisen_Loesung.pdf", kind: "solution" },
+          { label: "Folien (Klick)", href: "dg/zentralprojektion/01_wuerfel_mit_inkreisen/FOLIEN_Wuerfel_mit_Inkreisen.pdf", kind: "slides" },
+          { label: "Handout", href: "dg/zentralprojektion/01_wuerfel_mit_inkreisen/FOLIEN_Wuerfel_mit_Inkreisen_Handout.pdf", kind: "handout" }
+        ]
+      },
+      {
+        code: "12.DG",
+        grade: "12",
+        subj: "DG",
+        gradeLabel: "12. Schulstufe · Zentralprojektion",
+        title: "Fahrradständer (1 : 25 · Angabe, Lösung & 13 Folien)",
+        desc: "Viertelkreisbögen linienelementweise mit grüner Umklappung &amp; 9 blauen Tangenten, 1 : 25-Zeichenblatt H′(110 | 105) mm und 13-Folien-Präsentation.",
+        links: [
+          { label: "Angabe", href: "dg/zentralprojektion/02_fahrradstaender/AB_Fahrradstaender_Schueler.pdf", kind: "student" },
+          { label: "Lösung", href: "dg/zentralprojektion/02_fahrradstaender/AB_Fahrradstaender_Loesung.pdf", kind: "solution" },
+          { label: "Folien (Klick)", href: "dg/zentralprojektion/02_fahrradstaender/FOLIEN_Fahrradstaender.pdf", kind: "slides" },
+          { label: "Handout", href: "dg/zentralprojektion/02_fahrradstaender/FOLIEN_Fahrradstaender_Handout.pdf", kind: "handout" }
+        ]
+      },
+      {
+        code: "12.DG",
+        grade: "12",
+        subj: "DG",
+        gradeLabel: "12. Schulstufe · Zentralprojektion",
+        title: "Bogenbrücke (1 : 100 · Angabe, Lösung & 14 Folien)",
+        desc: "Frontalbögen (R<sub>M</sub> = 4 m, R<sub>N</sub> = 10 m) mit je 5 Linienelementen über Umklappung &amp; Spitzen T<sup>c</sup>, T<sub>2</sub><sup>c</sup>, T<sub>1</sub><sup>c</sup> auf O′H, 1 : 100-Zeichenblatt H′(150 | 115) mm und 14 Folien.",
+        links: [
+          { label: "Angabe", href: "dg/zentralprojektion/03_bogenbruecke/AB_Bogenbruecke_Schueler.pdf", kind: "student" },
+          { label: "Lösung", href: "dg/zentralprojektion/03_bogenbruecke/AB_Bogenbruecke_Loesung.pdf", kind: "solution" },
+          { label: "Folien (Klick)", href: "dg/zentralprojektion/03_bogenbruecke/FOLIEN_Bogenbruecke.pdf", kind: "slides" },
+          { label: "Handout", href: "dg/zentralprojektion/03_bogenbruecke/FOLIEN_Bogenbruecke_Handout.pdf", kind: "handout" }
+        ]
       }
     ];
 
@@ -227,18 +320,31 @@
 
     function render() {
       const prog = loadProgress();
-      const items = APPS.filter((a) => activeGrade === "alle" || a.grade === activeGrade);
+      const items = APPS.filter((a) => {
+        if (activeGrade === "alle") return true;
+        if (activeGrade === "dg") return a.subj === "DG";
+        return a.grade === activeGrade;
+      });
       listEl.innerHTML = "";
       emptyEl.style.display = items.length ? "none" : "block";
 
       items.forEach((a) => {
-        const p = prog[a.code];
+        const p = !a.links ? prog[a.code] : null;
         const doneHtml = p
           ? `<span class="done-badge">✓ Bestleistung: ${p.right}/${p.total} (${p.pct} %)</span>`
           : "";
 
+        const actionHtml = a.links
+          ? `<div class="btn-group">${a.links
+              .map(
+                (l) =>
+                  `<a class="doc-btn ${l.kind || ""}" href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`
+              )
+              .join("")}</div>`
+          : `<a class="start-btn" href="${a.href}">▶ Starten</a>`;
+
         const div = document.createElement("div");
-        div.className = "item";
+        div.className = "item" + (a.subj === "DG" ? " is-dg" : "");
         div.innerHTML = `
           <div class="item-left">
             <div class="meta">
@@ -249,7 +355,7 @@
             <h2>${a.title}</h2>
             <p>${a.desc}</p>
           </div>
-          <a class="start-btn" href="${a.href}">▶ Starten</a>
+          ${actionHtml}
         `;
         listEl.appendChild(div);
       });
