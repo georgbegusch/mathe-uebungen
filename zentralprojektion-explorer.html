@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zentralprojektion – Interaktiver 3D-Augpunkt-Explorer (DG)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --soft: #f8fafc;
+      --border: #dce2eb;
+      --text: #182230;
+      --muted: #5a6779;
+      --navy: #223e5c;
+      --navy-dark: #162a40;
+      --navy-soft: #eaf1f8;
+      --copper: #a46034;
+      --copper-soft: #fbf1ea;
+      --emerald: #1b6e50;
+      --emerald-soft: #e8f5ef;
+      --blue: #1e6fa8;
+      --blue-soft: #eaf4fb;
+      --red: #b83227;
+      --red-soft: #fdeeee;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* --- TOP HEADER --- */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: 4px;
+    }
+
+    .accent-bar {
+      width: 4px;
+      height: 22px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, var(--navy), var(--copper));
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+
+    .badge {
+      font-size: 0.70rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--copper-soft);
+      color: var(--copper);
+      white-space: nowrap;
+    }
+
+    .model-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .mtab {
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .mtab:hover { border-color: var(--navy); color: var(--navy); background: var(--navy-soft); }
+    .mtab.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .predict-btn {
+      border: 1px solid #dfb79c;
+      background: var(--copper-soft);
+      color: var(--copper);
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .predict-btn:hover { background: var(--copper); color: #fff; border-color: var(--copper); }
+    .predict-btn.active { background: var(--copper); color: #fff; border-color: var(--copper); }
+
+    /* --- MAIN WORKSPACE (DESKTOP) --- */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 345px;
+      min-height: 0;
+    }
+
+    .stage-wrap {
+      position: relative;
+      background: radial-gradient(circle at 42% 30%, #ffffff 0%, #eef2f7 100%);
+      overflow: hidden;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #perspCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #perspCanvas:active { cursor: grabbing; }
+
+    /* Floating Invariant HUD (top-left of 3D stage) */
+    .hud-invariants {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .inv-chip {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(24, 34, 48, 0.06);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      backdrop-filter: blur(4px);
+    }
+    .inv-chip .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--navy);
+      flex-shrink: 0;
+    }
+    .inv-chip.good { border-color: #a7dcc6; background: rgba(232, 245, 239, 0.95); color: var(--emerald); }
+    .inv-chip.good .dot { background: var(--emerald); }
+    .inv-chip.warn { border-color: #e6bfa5; background: rgba(251, 241, 234, 0.95); color: var(--copper); }
+    .inv-chip.warn .dot { background: var(--copper); }
+    .inv-chip.info { border-color: #b7d7ee; background: rgba(234, 244, 251, 0.95); color: var(--blue); }
+    .inv-chip.info .dot { background: var(--blue); }
+
+    .hud-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Predict Overlay (covers ONLY 3D perspective canvas, 100% opaque -> zero bleed-through) */
+    .predict-curtain {
+      position: absolute;
+      inset: 0;
+      background: #f2f5fa;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 12;
+    }
+    .predict-curtain.open { display: flex; }
+
+    .predict-card {
+      max-width: 440px;
+      background: #ffffff;
+      border: 2px dashed #93acc6;
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 8px 24px rgba(34, 62, 92, 0.08);
+    }
+    .predict-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      color: var(--navy);
+    }
+    .predict-card p {
+      margin: 0 0 12px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .predict-stats {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .predict-stat {
+      background: var(--navy-soft);
+      color: var(--navy);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .reveal-btn {
+      background: var(--emerald);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .reveal-btn:hover { background: #14543c; }
+
+    /* --- SIDEBAR --- */
+    .sidebar {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 8px 11px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .panel {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 9px;
+    }
+
+    .panel-title {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--navy);
+      text-transform: none;
+      letter-spacing: 0.01em;
+      margin: 0 0 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .panel-title span.sub {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 0.68rem;
+      white-space: nowrap;
+    }
+
+    /* Interactive Plan Canvas */
+    .plan-wrap {
+      position: relative;
+      width: 100%;
+      height: 164px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #planCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* Presets */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .pbtn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 5px 5px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    .pbtn:hover { border-color: var(--navy); background: var(--navy-soft); color: var(--navy); }
+    .pbtn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .pbtn.rear { border-color: #b7e0cf; color: var(--emerald); background: var(--emerald-soft); }
+    .pbtn.rear:hover, .pbtn.rear.active { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    .pbtn.wide { grid-column: span 2; }
+
+    /* Sliders */
+    .ctrl-row {
+      margin-bottom: 6px;
+    }
+    .ctrl-row:last-child { margin-bottom: 0; }
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.74rem;
+      margin-bottom: 2px;
+    }
+    .ctrl-head label { font-weight: 600; color: var(--text); }
+    .ctrl-val {
+      font-weight: 700;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+      background: var(--navy-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+    }
+    .ctrl-val.amber { background: var(--copper-soft); color: var(--copper); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--navy);
+      cursor: pointer;
+      margin: 1px 0;
+      height: 16px;
+    }
+    input[type="range"].amber-slider { accent-color: var(--copper); }
+
+    .tick-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: -1px;
+    }
+    .tick-crit {
+      color: var(--copper);
+      font-weight: 700;
+    }
+
+    /* Checkboxes / Toggles */
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tcheck {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .tcheck input {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--navy);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .didactic-note {
+      font-size: 0.715rem;
+      line-height: 1.38;
+      color: var(--text);
+      background: var(--navy-soft);
+      border-left: 3px solid var(--navy);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .didactic-note b { color: var(--navy); }
+
+    .lbl-short { display: none; }
+
+    /* --- MOBILE LAYOUT (390x844 etc.) --- */
+    @media (max-width: 820px) {
+      .lbl-full { display: none; }
+      .lbl-short { display: inline; }
+      header {
+        padding: 6px 8px;
+        gap: 5px 6px;
+      }
+      .brand { order: 1; margin-right: 0; flex: 1; min-width: 0; }
+      .brand h1 { font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; }
+      .badge { display: none; }
+      .header-right { order: 2; margin-left: 0; }
+      .predict-btn { padding: 4px 8px; font-size: 0.71rem; }
+      .model-tabs {
+        order: 3;
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+      }
+      .mtab {
+        padding: 4px 3px;
+        font-size: 0.69rem;
+        text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: 45vh 1fr;
+      }
+
+      .hud-invariants {
+        top: 6px;
+        left: 6px;
+        right: 6px;
+        gap: 4px;
+      }
+      .inv-chip {
+        font-size: 0.66rem;
+        padding: 2px 6px;
+      }
+      .hud-hint { display: none; }
+
+      .sidebar {
+        border-left: none;
+        border-top: 1px solid var(--border);
+        padding: 6px 8px;
+        gap: 6px;
+      }
+
+      .mobile-top-split {
+        display: grid;
+        grid-template-columns: 146px 1fr;
+        gap: 6px;
+        align-items: stretch;
+      }
+
+      .plan-wrap {
+        height: 132px;
+      }
+      .panel {
+        padding: 6px 7px;
+      }
+      .panel-title {
+        font-size: 0.68rem;
+        margin-bottom: 4px;
+      }
+      .panel-title span.sub { font-size: 0.63rem; }
+      .preset-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 4px;
+      }
+      .pbtn {
+        font-size: 0.68rem;
+        padding: 4px 3px;
+      }
+      .pbtn.wide { grid-column: span 2; }
+
+      .didactic-note {
+        font-size: 0.70rem;
+        padding: 6px 8px;
+      }
+      .predict-card {
+        padding: 14px 16px;
+      }
+      .predict-card h2 { font-size: 0.98rem; }
+      .predict-card p { font-size: 0.78rem; margin-bottom: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="accent-bar"></div>
+      <h1><span class="lbl-full">Zentralprojektion – 3D-Augpunkt-Explorer</span><span class="lbl-short">Zentralprojektion · 3D-Explorer</span></h1>
+      <span class="badge">DG · 12. Schulstufe</span>
+    </div>
+
+    <div class="model-tabs" id="modelTabs">
+      <button class="mtab active" data-model="wuerfel">1. Würfel</button>
+      <button class="mtab" data-model="fahrrad"><span class="lbl-full">2. Fahrradständer</span><span class="lbl-short">2. Fahrrad</span></button>
+      <button class="mtab" data-model="bruecke"><span class="lbl-full">3. Bogenbrücke</span><span class="lbl-short">3. Brücke</span></button>
+      <button class="mtab" data-model="stadttor">4. Stadttor</button>
+    </div>
+
+    <div class="header-right">
+      <button class="predict-btn" id="predictToggle" type="button" title="3D-Perspektive verdecken, Augpunkt im Grundriss einstellen und Klasse vorhersagen lassen">
+        👁 Vorhersage-Modus
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- LEFT / TOP: EXACT VERTICAL PICTURE PLANE PERSPECTIVE -->
+    <div class="stage-wrap">
+      <div class="hud-invariants" id="invHud"></div>
+      <canvas id="perspCanvas"></canvas>
+      <div class="hud-hint">Ziehen in der Ansicht: O′ kreisen &amp; Aughöhe h ändern · Grundriss rechts: O′ frei verschieben</div>
+
+      <!-- Predict Curtain -->
+      <div class="predict-curtain" id="predictCurtain">
+        <div class="predict-card">
+          <h2>👁 Erst im Kopf vorstellen!</h2>
+          <p>Schau dir rechts (bzw. unten) die Position des Augpunkts <b>O′</b> im Grundriss und die Aughöhe <b>h</b> an: Welche Flächen sind sichtbar? Wo liegt der Horizont? Was steht vorne?</p>
+          <div class="predict-stats" id="predictStats"></div>
+          <br />
+          <button class="reveal-btn" id="revealBtn" type="button">Perspektive aufdecken</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT / BOTTOM: GRUND-MINIMAP, PRESETS & SLIDERS -->
+    <aside class="sidebar">
+      <div class="mobile-top-split">
+        <!-- Interactive Grundriss -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>Grundriss</span>
+            <span class="sub" id="coordReadout">O′</span>
+          </div>
+          <div class="plan-wrap">
+            <canvas id="planCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Presets + Height Slider (always immediately visible even on mobile) -->
+        <div class="panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:7px;">
+          <div>
+            <div class="panel-title"><span>Perspektiv-Presets</span></div>
+            <div class="preset-grid" id="presetGrid"></div>
+          </div>
+          <div class="ctrl-row" style="margin-bottom:0;">
+            <div class="ctrl-head">
+              <label for="sliderH">Aughöhe h</label>
+              <span class="ctrl-val amber" id="valH">–</span>
+            </div>
+            <input type="range" id="sliderH" class="amber-slider" step="0.05" />
+            <div class="tick-bar" id="tickH"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Additional Sliders & Toggles -->
+      <div class="panel">
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label for="sliderPsi">Blickrichtung ψ</label>
+            <span class="ctrl-val" id="valPsi">0°</span>
+          </div>
+          <input type="range" id="sliderPsi" min="-180" max="180" step="1" value="35" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <label for="sliderDist">Distanz d (Brennweite)</label>
+            <span class="ctrl-val" id="valDist">10,0</span>
+          </div>
+          <input type="range" id="sliderDist" min="4" max="24" step="0.5" value="10" />
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="toggle-list">
+          <label class="tcheck"><input type="checkbox" id="chkAutoLook" checked /><span>Blick automatisch auf Objekt zentrieren</span></label>
+          <label class="tcheck"><input type="checkbox" id="chkHorizon" checked /><span>Horizont h &amp; Fluchtpunkte X<sub>u</sub><sup>c</sup>, Y<sub>u</sub><sup>c</sup></span></label>
+          <label class="tcheck"><input type="checkbox" id="chkGuides" checked /><span>Konstruktions-Highlights (Kreise, Bögen, Kämpfer)</span></label>
+        </div>
+      </div>
+
+      <div class="didactic-note" id="didacticNote"></div>
+    </aside>
+  </div>
+
+  <script>
+    // =========================================================================
+    // HELPER UTILITIES (German number formatting, vector math, vertical plane)
+    // =========================================================================
+    const fmtDE = (val, dec = 1) => val.toFixed(dec).replace(".", ",").replace("-0,0", "0,0");
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const deg2rad = (d) => (d * Math.PI) / 180;
+    const rad2deg = (r) => (r * 180) / Math.PI;
+    const normAngle = (d) => {
+      let a = ((d + 180) % 360 + 360) % 360 - 180;
+      return a === -180 ? 180 : a;
+    };
+
+    // Exact Vertical Picture Plane Projection (DG Standard!)
+    // psi = 0° looks in +v; psi = +90° looks in +u; psi = 180° looks in -v (rear view)
+    function makeCam(uE, vE, h, psiDeg, d) {
+      const r = deg2rad(psiDeg);
+      return {
+        uE, vE, h, psiDeg, d,
+        dx: Math.sin(r), dy: Math.cos(r),
+        rx: Math.cos(r), ry: -Math.sin(r)
+      };
+    }
+
+    function camSpace(cam, p) {
+      const du = p[0] - cam.uE;
+      const dv = p[1] - cam.vE;
+      const dz = p[2] - cam.h;
+      const depth = du * cam.dx + dv * cam.dy;
+      const right = du * cam.rx + dv * cam.ry;
+      return { right, dz, depth };
+    }
+
+    function projPoint(cam, p) {
+      const c = camSpace(cam, p);
+      if (c.depth <= 0.12) return null;
+      return [cam.d * c.right / c.depth, cam.d * c.dz / c.depth, c.depth];
+    }
+
+    // Clip a 3D polygon cleanly against near plane (depth >= zNear)
+    function clipPolyNear(cam, pts3d, zNear = 0.25) {
+      const cs = pts3d.map((p) => camSpace(cam, p));
+      const out = [];
+      for (let i = 0; i < cs.length; i++) {
+        const a = cs[i];
+        const b = cs[(i + 1) % cs.length];
+        const inA = a.depth >= zNear;
+        const inB = b.depth >= zNear;
+        if (inA) out.push(a);
+        if (inA !== inB) {
+          const t = (zNear - a.depth) / (b.depth - a.depth);
+          out.push({
+            right: a.right + t * (b.right - a.right),
+            dz: a.dz + t * (b.dz - a.dz),
+            depth: zNear
+          });
+        }
+      }
+      if (out.length < 3) return null;
+      return out.map((c) => [cam.d * c.right / c.depth, cam.d * c.dz / c.depth]);
+    }
+
+    function clipPolylineNear(cam, pts3d, zNear = 0.25) {
+      const segs = [];
+      let cur = [];
+      const cs = pts3d.map((p) => camSpace(cam, p));
+      for (let i = 0; i < cs.length; i++) {
+        const a = cs[i];
+        if (a.depth >= zNear) {
+          cur.push([cam.d * a.right / a.depth, cam.d * a.dz / a.depth]);
+        }
+        if (i + 1 < cs.length) {
+          const b = cs[i + 1];
+          const inA = a.depth >= zNear;
+          const inB = b.depth >= zNear;
+          if (inA !== inB) {
+            const t = (zNear - a.depth) / (b.depth - a.depth);
+            const r = a.right + t * (b.right - a.right);
+            const z = a.dz + t * (b.dz - a.dz);
+            const pt = [cam.d * r / zNear, cam.d * z / zNear];
+            if (inA) {
+              cur.push(pt);
+              if (cur.length >= 2) segs.push(cur);
+              cur = [];
+            } else {
+              cur = [pt];
+            }
+          }
+        }
+      }
+      if (cur.length >= 2) segs.push(cur);
+      return segs;
+    }
+
+    // =========================================================================
+    // MODEL DEFINITIONS (EXACT COORDINATES MATCHING ALL 4 DG WORKSHEETS!)
+    // =========================================================================
+    const MODELS = {
+      wuerfel: {
+        name: "Würfel mit Inkreisen",
+        unit: "cm",
+        center: [3.1, 3.1, 3.1],
+        planBounds: { uMin: -11, uMax: 17, vMin: -13, vMax: 15 },
+        hRange: { min: 0.4, max: 14.5, crit: 6.2, critLabel: "Deckfläche s = 6,2 cm" },
+        dRange: { min: 5, max: 20, def: 10.5 },
+        presets: [
+          { id: "orig",   label: "Aufgabe",     uE: -4.8, vE: -8.2, h: 7.85, psi: 32,   d: 10.5 },
+          { id: "vogel",  label: "1. Vogel",    uE: -5.2, vE: -7.5, h: 12.2, psi: 35,   d: 10.5 },
+          { id: "frosch", label: "2. Frosch",   uE: -5.2, vE: -6.8, h: 1.4,  psi: 35,   d: 10.5 },
+          { id: "front",  label: "3. 1-Punkt",  uE:  3.1, vE: -9.5, h: 8.6,  psi: 0,    d: 10.5 },
+          { id: "rear",   label: "4. Rückansicht", uE: 11.4, vE: 12.2, h: 9.4, psi: -142, d: 10.5, rear: true }
+        ],
+        didactic: "<b>Beobachte beim Verschieben:</b> Sinkt der Horizont <b>h</b> unter <b>s = 6,2 cm</b>, verschwindet der Deckflächen-Inkreis k<sub>T</sub>! Stellst du <b>ψ = 0°</b> oder <b>90°</b> ein, bleibt der parallele Inkreis ein <b>echter Kreis</b>. Von hinten (über Eck C) erscheinen die <b>grünen Rückseiten</b>."
+      },
+      fahrrad: {
+        name: "Fahrradständer",
+        unit: "m",
+        center: [-1.0, 0.0, 1.0],
+        planBounds: { uMin: -6.2, uMax: 4.5, vMin: -5.5, vMax: 5.5 },
+        hRange: { min: 0.2, max: 4.5, crit: 2.0, critLabel: "Firsthöhe z = 2,0 m" },
+        dRange: { min: 2.5, max: 9.0, def: 4.2 },
+        presets: [
+          { id: "orig",   label: "Aufgabe",        uE:  2.2, vE: -3.2, h: 1.50, psi: -42,  d: 4.2 },
+          { id: "vogel",  label: "1. Vogel",       uE:  2.6, vE: -3.8, h: 3.80, psi: -38,  d: 4.2 },
+          { id: "frosch", label: "2. Frosch",      uE:  2.4, vE: -3.4, h: 0.35, psi: -38,  d: 4.2 },
+          { id: "front",  label: "3. 1-Punkt",     uE: -0.9, vE: -4.6, h: 1.25, psi: 0,    d: 4.2 },
+          { id: "rear",   label: "4. Rückansicht", uE: -4.5, vE:  3.4, h: 1.65, psi: 132,  d: 4.2, rear: true }
+        ],
+        didactic: "<b>Beobachte beim Verschieben:</b> Bei <b>ψ = 0°</b> liegen alle 3 Viertelkreisbögen parallel zur Bildebene π und bleiben <b>echte Kreisbögen</b>! Über <b>h = 2,0 m</b> siehst du von oben auf die gekrümmte Dachschale; von hinten liegt der geschlossene Bogenrücken vorne."
+      },
+      bruecke: {
+        name: "Bogenbrücke",
+        unit: "m",
+        center: [0.0, 2.0, 3.0],
+        planBounds: { uMin: -16, uMax: 16, vMin: -14, vMax: 18 },
+        hRange: { min: 0.5, max: 14.0, crit: 4.0, critLabel: "Fahrbahn z = 4,0 m" },
+        dRange: { min: 6, max: 22, def: 11.0 },
+        presets: [
+          { id: "orig",   label: "Aufgabe",        uE: -7.8,  vE: -7.8,  h: 3.0, psi: 45,   d: 11.0 },
+          { id: "vogel",  label: "1. Vogel",       uE: -11.0, vE: -6.0,  h: 9.8, psi: 52,   d: 10.5 },
+          { id: "frosch", label: "2. Tunnel",      uE: -1.5,  vE: -9.5,  h: 1.0, psi: 9,    d: 11.0 },
+          { id: "rechts", label: "3. Rechts",      uE:  9.0,  vE: -10.0, h: 3.5, psi: -38,  d: 11.0 },
+          { id: "rear",   label: "4. Rückansicht", uE: -8.5,  vE:  14.0, h: 5.2, psi: 144,  d: 11.0, rear: true }
+        ],
+        didactic: "<b>Beobachte beim Verschieben:</b> Bei <b>h ≤ 4,0 m</b> bleibt die Fahrbahn völlig unsichtbar! Hebst du den Horizont über die Brüstung (<b>h > 7 m</b>, schräg entlang der Brücke), öffnet sich die Fahrbahn zwischen beiden Brüstungen. Im tiefen Tunnelblick (<b>h = 1 m</b>) siehst du den gesamten grünen Rückbogen."
+      },
+      stadttor: {
+        name: "Stadttor mit Böschung",
+        unit: "m",
+        center: [9.5, 3.0, 4.5],
+        planBounds: { uMin: -10, uMax: 28, vMin: -18, vMax: 22 },
+        hRange: { min: 0.5, max: 17.0, crit: 3.0, critLabel: "Kämpfer z = 3,0 m" },
+        dRange: { min: 6, max: 24, def: 11.0 },
+        presets: [
+          { id: "orig",   label: "Aufgabe",        uE: -2.5, vE: -5.4,  h: 3.0,  psi: 65,   d: 9.5  },
+          { id: "vogel",  label: "1. Vogel",       uE: -4.5, vE: -13.0, h: 15.0, psi: 38,   d: 11.5 },
+          { id: "frosch", label: "2. Frosch",      uE:  4.5, vE: -7.5,  h: 0.8,  psi: 20,   d: 9.5  },
+          { id: "rechts", label: "3. Rechts",      uE: 15.5, vE: -13.5, h: 4.0,  psi: -20,  d: 11.5 },
+          { id: "rear",   label: "4. Rückansicht", uE: -3.0, vE:  17.5, h: 4.5,  psi: 142,  d: 11.5, rear: true }
+        ],
+        didactic: "<b>Beobachte beim Verschieben:</b> Bei <b>h = 3,0 m</b> (Aufgabe) liegen alle <b>4 Kämpfer exakt auf dem Horizont h</b>! Gehst du tiefer (Frosch), wandern die Kämpfer über h und das Gewölbe öffnet sich. Von hinten (<b>v<sub>O</sub> > 6</b>) liegt der grüne Bogen l vorne und die <b>Böschung wechselt nach links</b>!"
+      }
+    };
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let state = {
+      modelId: "wuerfel",
+      presetId: "orig",
+      uE: -4.8,
+      vE: -8.2,
+      h: 7.85,
+      psi: 32,
+      d: 10.5,
+      autoLook: true,
+      showHorizon: true,
+      showGuides: true,
+      predictMode: false
+    };
+
+    // DOM elements
+    const perspCanvas = document.getElementById("perspCanvas");
+    const perspCtx = perspCanvas.getContext("2d");
+    const planCanvas = document.getElementById("planCanvas");
+    const planCtx = planCanvas.getContext("2d");
+    const invHud = document.getElementById("invHud");
+    const presetGrid = document.getElementById("presetGrid");
+    const sliderH = document.getElementById("sliderH");
+    const sliderPsi = document.getElementById("sliderPsi");
+    const sliderDist = document.getElementById("sliderDist");
+    const valH = document.getElementById("valH");
+    const valPsi = document.getElementById("valPsi");
+    const valDist = document.getElementById("valDist");
+    const tickH = document.getElementById("tickH");
+    const coordReadout = document.getElementById("coordReadout");
+    const didacticNote = document.getElementById("didacticNote");
+    const chkAutoLook = document.getElementById("chkAutoLook");
+    const chkHorizon = document.getElementById("chkHorizon");
+    const chkGuides = document.getElementById("chkGuides");
+    const predictToggle = document.getElementById("predictToggle");
+    const predictCurtain = document.getElementById("predictCurtain");
+    const predictStats = document.getElementById("predictStats");
+    const revealBtn = document.getElementById("revealBtn");
+
+    function computeAutoPsi(modelId, uE, vE) {
+      const c = MODELS[modelId].center;
+      const du = c[0] - uE;
+      const dv = c[1] - vE;
+      return Math.round(rad2deg(Math.atan2(du, dv)));
+    }
+
+    function loadModel(modelId) {
+      state.modelId = modelId;
+      const m = MODELS[modelId];
+      document.querySelectorAll(".mtab").forEach((b) => {
+        b.classList.toggle("active", b.dataset.model === modelId);
+      });
+
+      // Configure sliders
+      sliderH.min = m.hRange.min;
+      sliderH.max = m.hRange.max;
+      sliderH.step = m.unit === "m" && m.hRange.max <= 5 ? "0.05" : "0.1";
+      sliderDist.min = m.dRange.min;
+      sliderDist.max = m.dRange.max;
+      sliderDist.step = m.dRange.max <= 10 ? "0.2" : "0.5";
+
+      tickH.innerHTML = `<span>${fmtDE(m.hRange.min)}</span><span class="tick-crit">▲ ${m.hRange.critLabel}</span><span>${fmtDE(m.hRange.max)}</span>`;
+      didacticNote.innerHTML = m.didactic;
+
+      // Render presets
+      presetGrid.innerHTML = "";
+      m.presets.forEach((p, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pbtn" + (p.rear ? " rear wide" : "");
+        b.dataset.preset = p.id;
+        b.textContent = p.label;
+        b.addEventListener("click", () => applyPreset(p.id));
+        presetGrid.appendChild(b);
+      });
+
+      applyPreset("orig");
+    }
+
+    function applyPreset(presetId) {
+      const m = MODELS[state.modelId];
+      const p = m.presets.find((x) => x.id === presetId) || m.presets[0];
+      state.presetId = p.id;
+      state.uE = p.uE;
+      state.vE = p.vE;
+      state.h = p.h;
+      state.psi = p.psi;
+      state.d = p.d;
+      syncUI();
+      renderAll();
+    }
+
+    function syncUI() {
+      const m = MODELS[state.modelId];
+      sliderH.value = state.h;
+      sliderPsi.value = normAngle(state.psi);
+      sliderDist.value = state.d;
+      valH.textContent = `${fmtDE(state.h, m.hRange.max <= 5 ? 2 : 1)} ${m.unit}`;
+      valPsi.textContent = `${Math.round(normAngle(state.psi))}°`;
+      valDist.textContent = `${fmtDE(state.d, 1)} ${m.unit}`;
+      coordReadout.textContent = `O′(${fmtDE(state.uE, 1)} | ${fmtDE(state.vE, 1)})`;
+
+      document.querySelectorAll(".pbtn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.preset === state.presetId);
+      });
+
+      // Update Predict stats
+      const dirTxt = getViewSideLabel();
+      predictStats.innerHTML = `
+        <span class="predict-stat">Modell: ${m.name}</span>
+        <span class="predict-stat">h = ${fmtDE(state.h, m.hRange.max <= 5 ? 2 : 1)} ${m.unit}</span>
+        <span class="predict-stat">O′(${fmtDE(state.uE, 1)} | ${fmtDE(state.vE, 1)})</span>
+        <span class="predict-stat">${dirTxt}</span>
+      `;
+    }
+
+    function getViewSideLabel() {
+      const id = state.modelId;
+      if (id === "wuerfel") return (state.uE > 3.1 && state.vE > 3.1) ? "Rückansicht (über Eck C)" : (state.vE > 6.2 ? "Blick von hinten" : "Vorderansicht");
+      if (id === "fahrrad") return state.uE < -2.0 ? "Rückansicht (geschlossener Rücken)" : "Blick in die Öffnung";
+      if (id === "bruecke") return state.vE > 2.0 ? "Rückansicht (v = 4 vorne)" : "Vorderansicht (v = 0 vorne)";
+      return state.vE > 3.0 ? "Rückansicht (hinter dem Tor)" : "Vorderansicht (vor dem Tor)";
+    }
+
+    // =========================================================================
+    // CANVAS SIZING (RETINA / HIGH-DPI SHARP)
+    // =========================================================================
+    function resizeCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const w = Math.max(10, Math.round(rect.width * dpr));
+      const h = Math.max(10, Math.round(rect.height * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      return { w: rect.width, h: rect.height, dpr };
+    }
+
+    // =========================================================================
+    // 3D DRAWING PRIMITIVES & MODEL RENDERERS
+    // =========================================================================
+    function makeViewportMapper(cam, anchorPts3d, cw, ch) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      let validCount = 0;
+      for (const p of anchorPts3d) {
+        const q = projPoint(cam, p);
+        if (!q) continue;
+        validCount++;
+        if (q[0] < minX) minX = q[0];
+        if (q[0] > maxX) maxX = q[0];
+        if (q[1] < minY) minY = q[1];
+        if (q[1] > maxY) maxY = q[1];
+      }
+      if (validCount < 2 || !isFinite(minX)) {
+        return { toScreen: (xy) => [cw / 2 + xy[0] * 25, ch / 2 - xy[1] * 25], scale: 25, cx: 0, cy: 0 };
+      }
+
+      // Gently include horizon Y = 0 if not absurdly far from object
+      const objH = Math.max(0.5, maxY - minY);
+      const objW = Math.max(0.5, maxX - minX);
+      let yLo = minY, yHi = maxY;
+      if (0 >= minY - objH * 0.95 && 0 <= maxY + objH * 0.95) {
+        yLo = Math.min(yLo, -objH * 0.06);
+        yHi = Math.max(yHi, objH * 0.06);
+      }
+
+      const padX = cw * 0.14;
+      const padTop = Math.max(46, ch * 0.14);
+      const padBot = Math.max(32, ch * 0.11);
+      const availW = Math.max(60, cw - 2 * padX);
+      const availH = Math.max(60, ch - padTop - padBot);
+
+      const spanW = Math.max(0.5, maxX - minX);
+      const spanH = Math.max(0.5, yHi - yLo);
+      const scale = Math.min(availW / spanW, availH / spanH);
+
+      const cx = (minX + maxX) / 2;
+      const cy = (yLo + yHi) / 2;
+      const offX = cw / 2;
+      const offY = padTop + availH / 2;
+
+      return {
+        scale,
+        cx,
+        cy,
+        toScreen: (xy) => [offX + (xy[0] - cx) * scale, offY - (xy[1] - cy) * scale]
+      };
+    }
+
+    function drawPoly3d(ctx, cam, map, pts3d, fill, stroke, lw = 1.4, lineDash = []) {
+      const poly = clipPolyNear(cam, pts3d, 0.22);
+      if (!poly) return;
+      ctx.save();
+      ctx.beginPath();
+      const s0 = map.toScreen(poly[0]);
+      ctx.moveTo(s0[0], s0[1]);
+      for (let i = 1; i < poly.length; i++) {
+        const si = map.toScreen(poly[i]);
+        ctx.lineTo(si[0], si[1]);
+      }
+      ctx.closePath();
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.setLineDash(lineDash);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawCurve3d(ctx, cam, map, pts3d, stroke, lw = 1.6, lineDash = [], closed = false) {
+      const arr = closed ? [...pts3d, pts3d[0]] : pts3d;
+      const segs = clipPolylineNear(cam, arr, 0.22);
+      if (!segs.length) return;
+      ctx.save();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.setLineDash(lineDash);
+      for (const seg of segs) {
+        ctx.beginPath();
+        const s0 = map.toScreen(seg[0]);
+        ctx.moveTo(s0[0], s0[1]);
+        for (let i = 1; i < seg.length; i++) {
+          const si = map.toScreen(seg[i]);
+          ctx.lineTo(si[0], si[1]);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPoint3d(ctx, cam, map, p3, fill, stroke, r = 3.2) {
+      const q = projPoint(cam, p3);
+      if (!q) return;
+      const s = map.toScreen(q);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(s[0], s[1], r, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawLabel3d(ctx, cam, map, p3, text, color, dx = 0, dy = 0) {
+      const q = projPoint(cam, p3);
+      if (!q) return;
+      const s = map.toScreen(q);
+      ctx.save();
+      ctx.font = "700 11.5px 'Segoe UI', system-ui, sans-serif";
+      const tw = ctx.measureText(text).width;
+      const x = s[0] + dx;
+      const y = s[1] + dy;
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.beginPath();
+      ctx.roundRect(x - tw / 2 - 4, y - 9, tw + 8, 16, 4);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y - 0.5);
+      ctx.restore();
+    }
+
+    function drawHorizonLine(ctx, cam, map, cw, ch) {
+      if (!state.showHorizon) return;
+      const yH = map.toScreen([0, 0])[1];
+      if (yH < -20 || yH > ch + 20) return;
+      ctx.save();
+      ctx.strokeStyle = "rgba(164, 96, 52, 0.85)";
+      ctx.lineWidth = 1.35;
+      ctx.setLineDash([10, 4, 2, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, yH);
+      ctx.lineTo(cw, yH);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHorizonLabelsAndVPs(ctx, cam, map, cw, ch) {
+      if (!state.showHorizon) return;
+      const yH = map.toScreen([0, 0])[1];
+
+      ctx.save();
+      if (yH >= -20 && yH <= ch + 20) {
+        const vps = [];
+        if (Math.abs(cam.dx) > 0.04) vps.push({ x: cam.d * cam.rx / cam.dx, label: "Xᵤᶜ" });
+        if (Math.abs(cam.dy) > 0.04) vps.push({ x: cam.d * cam.ry / cam.dy, label: "Yᵤᶜ" });
+
+        const hLabel = `h (z = ${fmtDE(cam.h, MODELS[state.modelId].hRange.max <= 5 ? 2 : 1)} ${MODELS[state.modelId].unit})`;
+        ctx.font = "700 11.5px 'Segoe UI', system-ui, sans-serif";
+        const tw = ctx.measureText(hLabel).width;
+        const rightBlocked = vps.some((vp) => {
+          const sx = map.toScreen([vp.x, 0])[0];
+          return sx >= cw - tw - 48 && sx <= cw + 12;
+        });
+        const ly = yH < 52 ? yH + 14 : yH - 13;
+        ctx.fillStyle = "rgba(255,255,255,0.94)";
+        if (rightBlocked) {
+          ctx.beginPath();
+          ctx.roundRect(10, ly - 8, tw + 10, 16, 4);
+          ctx.fill();
+          ctx.fillStyle = "#a46034";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(hLabel, 15, ly);
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(cw - tw - 18, ly - 8, tw + 10, 16, 4);
+          ctx.fill();
+          ctx.fillStyle = "#a46034";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(hLabel, cw - 13, ly);
+        }
+
+        for (const vp of vps) {
+          const sx = map.toScreen([vp.x, 0])[0];
+          if (sx >= 14 && sx <= cw - 14) {
+            ctx.beginPath();
+            ctx.arc(sx, yH, 4.2, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.strokeStyle = "#b83227";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+            ctx.fillStyle = "#b83227";
+            ctx.textAlign = "center";
+            ctx.textBaseline = yH < 56 ? "top" : "bottom";
+            ctx.fillText(vp.label, sx, yH < 56 ? yH + 6 : yH - 6);
+          }
+        }
+      } else {
+        const up = yH < 0;
+        const msg = up ? `↑ Horizont h oberhalb (z = ${fmtDE(cam.h, 1)} ${MODELS[state.modelId].unit})` : `↓ Horizont h unterhalb (z = ${fmtDE(cam.h, 1)} ${MODELS[state.modelId].unit})`;
+        ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+        const tw = ctx.measureText(msg).width;
+        const by = up ? 40 : ch - 18;
+        ctx.fillStyle = "rgba(251,241,234,0.94)";
+        ctx.beginPath();
+        ctx.roundRect(cw - tw - 22, by - 9, tw + 14, 18, 5);
+        ctx.fill();
+        ctx.fillStyle = "#a46034";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(msg, cw - 15, by);
+      }
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODEL 1: WÜRFEL MIT INKREISEN (s = 6.2 cm)
+    // -------------------------------------------------------------------------
+    function renderWuerfel(ctx, cam, cw, ch) {
+      const s = 6.2, r = 3.1;
+      const corners = [
+        [0,0,0],[s,0,0],[s,s,0],[0,s,0],
+        [0,0,s],[s,0,s],[s,s,s],[0,s,s]
+      ];
+      const map = makeViewportMapper(cam, corners, cw, ch);
+
+      const faces = [
+        { name: "k_R", rear: false, n: [0,-1,0], c: [r,0,r], u: [r,0,0], v: [0,0,r], pts: [[0,0,0],[s,0,0],[s,0,s],[0,0,s]], fill: "#e6edf5" },
+        { name: "k_L", rear: false, n: [-1,0,0], c: [0,r,r], u: [0,r,0], v: [0,0,r], pts: [[0,0,0],[0,s,0],[0,s,s],[0,0,s]], fill: "#eff4f9" },
+        { name: "k_T", rear: false, n: [0,0,1],  c: [r,r,s], u: [r,0,0], v: [0,r,0], pts: [[0,0,s],[s,0,s],[s,s,s],[0,s,s]], fill: "#f7f9fc" },
+        { name: "Rück", rear: true, n: [0,1,0],  c: [r,s,r], u: [r,0,0], v: [0,0,r], pts: [[0,s,0],[s,s,0],[s,s,s],[0,s,s]], fill: "#eaf5f0" },
+        { name: "Rück", rear: true, n: [1,0,0],  c: [s,r,r], u: [0,r,0], v: [0,0,r], pts: [[s,0,0],[s,s,0],[s,s,s],[s,0,s]], fill: "#e1f1ea" },
+        { name: "Unten", rear: true, n: [0,0,-1], c: [r,r,0], u: [r,0,0], v: [0,r,0], pts: [[0,0,0],[s,0,0],[s,s,0],[0,s,0]], fill: "#dfe7f0" }
+      ];
+
+      // Draw horizon behind cube or across cleanly (draw horizon first, then faces, then label)
+      drawHorizonLine(ctx, cam, map, cw, ch);
+
+      const visFaces = faces.filter((f) => {
+        const vx = cam.uE - f.c[0], vy = cam.vE - f.c[1], vz = cam.h - f.c[2];
+        return f.n[0]*vx + f.n[1]*vy + f.n[2]*vz > 0.001;
+      });
+
+      // Sort farthest first
+      visFaces.sort((a, b) => camSpace(cam, b.c).depth - camSpace(cam, a.c).depth);
+
+      const isParallelPi = (f) => Math.abs(f.n[0]*cam.dx + f.n[1]*cam.dy) > 0.996 && f.n[2] === 0;
+
+      for (const f of visFaces) {
+        drawPoly3d(ctx, cam, map, f.pts, f.fill, "#182230", 1.85);
+
+        // Inscribed circle (48 pts)
+        const circ = [];
+        for (let i = 0; i < 48; i++) {
+          const a = (i / 48) * Math.PI * 2;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          circ.push([
+            f.c[0] + ca * f.u[0] + sa * f.v[0],
+            f.c[1] + ca * f.u[1] + sa * f.v[1],
+            f.c[2] + ca * f.u[2] + sa * f.v[2]
+          ]);
+        }
+
+        const cFill = f.rear ? "rgba(27,110,80,0.13)" : "rgba(164,96,52,0.13)";
+        const cStroke = f.rear ? "#1b6e50" : "#a46034";
+        drawPoly3d(ctx, cam, map, circ, cFill, cStroke, 2.05);
+
+        // Construction highlights: midlines, diagonals, rhombus & 8 points
+        if (state.showGuides) {
+          const m1 = [f.c[0] - f.u[0], f.c[1] - f.u[1], f.c[2] - f.u[2]];
+          const m2 = [f.c[0] + f.u[0], f.c[1] + f.u[1], f.c[2] + f.u[2]];
+          const m3 = [f.c[0] - f.v[0], f.c[1] - f.v[1], f.c[2] - f.v[2]];
+          const m4 = [f.c[0] + f.v[0], f.c[1] + f.v[1], f.c[2] + f.v[2]];
+          drawCurve3d(ctx, cam, map, [m1, m2], "rgba(34,62,92,0.38)", 1.0, [5, 3, 1.5, 3]);
+          drawCurve3d(ctx, cam, map, [m3, m4], "rgba(34,62,92,0.38)", 1.0, [5, 3, 1.5, 3]);
+          drawCurve3d(ctx, cam, map, [f.pts[0], f.pts[2]], "rgba(184,50,39,0.28)", 0.9, [3, 3]);
+          drawCurve3d(ctx, cam, map, [f.pts[1], f.pts[3]], "rgba(184,50,39,0.28)", 0.9, [3, 3]);
+          drawCurve3d(ctx, cam, map, [m1, m3, m2, m4], "rgba(27,110,80,0.52)", 1.05, [], true);
+
+          for (const mp of [m1, m2, m3, m4]) drawPoint3d(ctx, cam, map, mp, "#fff", "#1b6e50", 2.5);
+          const d45 = Math.SQRT1_2;
+          for (const [su, sv] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+            const dp = [
+              f.c[0] + su*d45*f.u[0] + sv*d45*f.v[0],
+              f.c[1] + su*d45*f.u[1] + sv*d45*f.v[1],
+              f.c[2] + su*d45*f.u[2] + sv*d45*f.v[2]
+            ];
+            drawPoint3d(ctx, cam, map, dp, "#fff", "#b83227", 2.4);
+          }
+        }
+
+        const lbl = isParallelPi(f) ? "echter Kreis!" : (f.name === "k_T" ? "kₜ" : f.name === "k_L" ? "kₗ" : f.name === "k_R" ? "kᵣ" : f.name);
+        drawLabel3d(ctx, cam, map, f.c, lbl, f.rear ? "#1b6e50" : "#a46034");
+      }
+
+      // Corner A and C markers
+      if (state.showGuides) {
+        if (cam.uE < 4 && cam.vE < 4) drawLabel3d(ctx, cam, map, [0,0,0], "A", "#182230", 0, 12);
+        if (cam.uE > 2 && cam.vE > 2) drawLabel3d(ctx, cam, map, [s,s,0], "C", "#182230", 0, 12);
+      }
+      drawHorizonLabelsAndVPs(ctx, cam, map, cw, ch);
+
+      // Live invariant chips
+      const topVis = cam.h > s + 0.05;
+      const topEq = Math.abs(cam.h - s) <= 0.05;
+      const onePt = visFaces.some(isParallelPi);
+      const rearCount = visFaces.filter((f) => f.rear && f.n[2] === 0).length;
+      setInvariants([
+        { cls: topVis ? "good" : "warn", text: topEq ? "h = s: Deckfläche kₜ = Linie!" : topVis ? "Deckfläche kₜ sichtbar (h > 6,2 cm)" : "Deckfläche kₜ unsichtbar (h < 6,2 cm)" },
+        onePt ? { cls: "info", text: "1-Punkt-Fall: Kreis ∥ π = echter Kreis!" } : { cls: "", text: `${visFaces.length} Flächen sichtbar` },
+        rearCount > 0 ? { cls: "good", text: "Rückansicht: grüne Rückseiten sichtbar" } : null
+      ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // MODEL 2: FAHRRADSTÄNDER (u in [-2,0], v in [-1.5,1.5], R = 2 m)
+    // -------------------------------------------------------------------------
+    function renderFahrrad(ctx, cam, cw, ch) {
+      const N = 22;
+      const archPts = (v) => {
+        const arr = [];
+        for (let i = 0; i <= N; i++) {
+          const ang = (i / N) * (Math.PI / 2); // 0 at u=-2,z=0 -> pi/2 at u=0,z=2
+          arr.push([-2 * Math.cos(ang), v, 2 * Math.sin(ang)]);
+        }
+        return arr;
+      };
+      const aF = archPts(-1.5), aM = archPts(0), aB = archPts(1.5);
+      const anchors = [[-2,-1.5,0],[0,-1.5,0],[0,-1.5,2],[-2,1.5,0],[0,1.5,0],[0,1.5,2],[-1.41,-1.5,1.41],[-1.41,1.5,1.41]];
+      const map = makeViewportMapper(cam, anchors, cw, ch);
+
+      drawHorizonLine(ctx, cam, map, cw, ch);
+
+      // Floor slab
+      drawPoly3d(ctx, cam, map, [[-2,-1.5,0],[0,-1.5,0],[0,1.5,0],[-2,1.5,0]], "rgba(34,62,92,0.06)", "#475569", 1.2);
+
+      // Collect curved roof strips + frame elements with depth sorting
+      const roofStrips = [];
+      const vBands = [-1.5, -0.75, 0, 0.75, 1.5];
+      for (let b = 0; b < vBands.length - 1; b++) {
+        const v0 = vBands[b], v1 = vBands[b + 1];
+        for (let i = 0; i < N; i++) {
+          const a0 = (i / N) * (Math.PI / 2), a1 = ((i + 1) / N) * (Math.PI / 2);
+          const p00 = [-2*Math.cos(a0), v0, 2*Math.sin(a0)];
+          const p10 = [-2*Math.cos(a1), v0, 2*Math.sin(a1)];
+          const p11 = [-2*Math.cos(a1), v1, 2*Math.sin(a1)];
+          const p01 = [-2*Math.cos(a0), v1, 2*Math.sin(a0)];
+          const mid = [(p00[0]+p11[0])/2, (v0+v1)/2, (p00[2]+p11[2])/2];
+          roofStrips.push({ pts: [p00, p10, p11, p01], depth: camSpace(cam, mid).depth });
+        }
+      }
+      roofStrips.sort((a, b) => b.depth - a.depth);
+
+      const isRear = cam.uE < -2.0;
+      const frontSideFirst = cam.vE > 0; // draw farther v-end first
+
+      const drawEndFrame = (v, strong, col) => {
+        const pfZ = Math.sqrt(3); // u = -1 -> z = sqrt(3)
+        drawCurve3d(ctx, cam, map, [[-2,v,0],[0,v,0],[0,v,2]], col, strong ? 2.1 : 1.35);
+        drawCurve3d(ctx, cam, map, [[-1,v,0],[-1,v,pfZ]], col, strong ? 2.0 : 1.3);
+        drawCurve3d(ctx, cam, map, archPts(v), col, strong ? 2.25 : 1.45);
+        if (state.showGuides && strong) {
+          // 45° tangent element at (-sqrt(2), v, sqrt(2))
+          const p45 = [-Math.SQRT2, v, Math.SQRT2];
+          const tA = [-2, v, 2 * Math.SQRT2 - 2];
+          const tB = [-(2 * Math.SQRT2 - 2), v, 2];
+          drawCurve3d(ctx, cam, map, [[-2,v,0],[-2,v,1.15]], "rgba(30,111,168,0.65)", 1.15, [4,2]);
+          drawCurve3d(ctx, cam, map, [tA, tB], "rgba(30,111,168,0.78)", 1.25);
+          drawCurve3d(ctx, cam, map, [[-1.0,v,2],[0,v,2]], "rgba(30,111,168,0.65)", 1.15, [4,2]);
+          drawPoint3d(ctx, cam, map, p45, "#fff", "#1e6fa8", 2.8);
+        }
+      };
+
+      // Far end frame
+      drawEndFrame(frontSideFirst ? -1.5 : 1.5, false, "#64748b");
+
+      // Translucent roof surface
+      const roofCol = isRear ? "rgba(27,110,80,0.16)" : "rgba(34,62,92,0.13)";
+      for (const st of roofStrips) {
+        drawPoly3d(ctx, cam, map, st.pts, roofCol, null);
+      }
+
+      // Longitudinal beams (4 horizontal rails)
+      const pfZ = Math.sqrt(3);
+      drawCurve3d(ctx, cam, map, [[-2,-1.5,0],[-2,1.5,0]], "#334155", 1.5);
+      drawCurve3d(ctx, cam, map, [[0,-1.5,0],[0,1.5,0]], "#334155", 1.5);
+      drawCurve3d(ctx, cam, map, [[-1,-1.5,pfZ],[-1,1.5,pfZ]], "#334155", 1.55);
+      drawCurve3d(ctx, cam, map, [[0,-1.5,2],[0,1.5,2]], "#334155", 1.65);
+
+      // Middle blue arch (no vertical post!)
+      drawCurve3d(ctx, cam, map, aM, "#1e6fa8", 2.15);
+
+      // Near end frame
+      drawEndFrame(frontSideFirst ? 1.5 : -1.5, true, "#182230");
+
+      const onePt = Math.abs(cam.dx) < 0.045;
+      if (onePt) drawLabel3d(ctx, cam, map, [-1.25, 0, 1.55], "echte Kreisbögen!", "#1e6fa8");
+      else if (isRear) drawLabel3d(ctx, cam, map, [-1.45, 0, 1.15], "geschlossene Rückseite", "#1b6e50");
+      drawHorizonLabelsAndVPs(ctx, cam, map, cw, ch);
+
+      setInvariants([
+        { cls: cam.h > 2.0 ? "warn" : "good", text: cam.h > 2.0 ? "Vogelsicht: Horizont über First (h > 2,0 m)" : "Blick unter alle 3 Bögen (h < 2,0 m)" },
+        onePt ? { cls: "info", text: "1-Punkt-Fall: alle 3 Bögen = echte Kreise!" } : { cls: "", text: "Mittelbogen ohne Pfosten (blau)" },
+        isRear ? { cls: "good", text: "Rückansicht: Bogenrücken vorne" } : null
+      ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // MODEL 3: BOGENBRÜCKE (u in [-6,6], v in [0,4], RM=4, RN=10 at z=-3)
+    // Exact v-layer painter's order -> 100% artifact-free 360° rendering!
+    // -------------------------------------------------------------------------
+    function renderBruecke(ctx, cam, cw, ch) {
+      const zOut = (u) => Math.sqrt(100 - u * u) - 3;
+      const outerPts = (v, n = 22, rev = false) => {
+        const arr = [];
+        for (let i = 0; i <= n; i++) {
+          const t = rev ? 1 - i / n : i / n;
+          const u = -6 + 12 * t;
+          arr.push([u, v, zOut(u)]);
+        }
+        return arr;
+      };
+      const innerPts = (v, n = 28, rev = false) => {
+        const arr = [];
+        for (let i = 0; i <= n; i++) {
+          const t = rev ? 1 - i / n : i / n;
+          const ang = Math.PI * (1 - t); // pi (u=-4) -> 0 (u=+4)
+          arr.push([4 * Math.cos(ang), v, 4 * Math.sin(ang)]);
+        }
+        return arr;
+      };
+
+      const anchors = [
+        [-7,-1,0],[7,-1,0],[-7,-1,4],[7,-1,4],[-6,0,5],[0,0,7],[6,0,5],
+        [-7,5,0],[7,5,0],[-6,4,5],[0,4,7],[6,4,5]
+      ];
+      const map = makeViewportMapper(cam, anchors, cw, ch);
+      drawHorizonLine(ctx, cam, map, cw, ch);
+
+      const fromRear = cam.vE > 2.0;
+
+      // Helper: draw wing walls on a side (front: vBase=0, vOut=-1; rear: vBase=4, vOut=5)
+      const drawWingSide = (vBase, vOut) => {
+        const wings = [
+          { side: -1, u5: -5, u6: -6, u7: -7 },
+          { side:  1, u5:  5, u6:  6, u7:  7 }
+        ];
+        // Sort farther wing first
+        wings.sort((a, b) => camSpace(cam, [b.u6, vOut, 2]).depth - camSpace(cam, [a.u6, vOut, 2]).depth);
+        for (const w of wings) {
+          const p7g = [w.u7, vOut, 0], p5 = [w.u5, vOut, 0], p6t = [w.u6, vOut, 4], p7t = [w.u7, vOut, 4];
+          const b5 = [w.u5, vBase, 0], b6 = [w.u6, vBase, 4], b7 = [w.u7, vBase, 4];
+          // Sloping abutment + embankment top + front wing face (100% opaque stone!)
+          drawPoly3d(ctx, cam, map, [b5, p5, p6t, b6], "#dde6f0", "#182230", 1.35);
+          if (cam.h > 4.0) {
+            drawPoly3d(ctx, cam, map, [p7t, p6t, b6, b7], "#f3e6dc", "#475569", 1.1);
+          }
+          drawPoly3d(ctx, cam, map, [p7g, p5, p6t, p7t], "#eef2f7", "#182230", 1.45);
+        }
+      };
+
+      // Helper: draw parapet + spandrel wall at vOuter (0 or 4) and vInner (0.5 or 3.5)
+      const drawBridgeWall = (vOuter, vInner, isNearWall) => {
+        const facePoly = [
+          [-6, vOuter, 4], [-6, vOuter, 5],
+          ...outerPts(vOuter, 20, false),
+          [6, vOuter, 4], [5, vOuter, 0], [4, vOuter, 0],
+          ...innerPts(vOuter, 24, true),
+          [-5, vOuter, 0]
+        ];
+        const innerParapetPoly = [
+          [-6, vInner, 4], [-6, vInner, 5],
+          ...outerPts(vInner, 20, false),
+          [6, vInner, 4]
+        ];
+        const topRibbon = [
+          ...outerPts(vOuter, 20, false),
+          ...outerPts(vInner, 20, true)
+        ];
+        const capL = [[-6, vOuter, 4], [-6, vOuter, 5], [-6, vInner, 5], [-6, vInner, 4]];
+        const capR = [[ 6, vOuter, 4], [ 6, vOuter, 5], [ 6, vInner, 5], [ 6, vInner, 4]];
+
+        const archCol = vOuter === 0 ? "#1e6fa8" : "#1b6e50";
+        const drawOuterFace = () => {
+          drawPoly3d(ctx, cam, map, facePoly, isNearWall ? "#f1f5f9" : "#e3eaf3", "#182230", isNearWall ? 1.65 : 1.3);
+          if (state.showGuides) {
+            drawCurve3d(ctx, cam, map, innerPts(vOuter, 28, false), archCol, isNearWall ? 2.2 : 2.0);
+          }
+        };
+        const drawInnerParts = () => {
+          drawPoly3d(ctx, cam, map, innerParapetPoly, "#dbe4ee", "#182230", 1.25);
+          if (cam.uE < -6) drawPoly3d(ctx, cam, map, capL, "#dfe7f1", "#182230", 1.2);
+          if (cam.uE > 6)  drawPoly3d(ctx, cam, map, capR, "#dfe7f1", "#182230", 1.2);
+          if (cam.h > 4.6) drawPoly3d(ctx, cam, map, topRibbon, "#e9eff6", "#182230", 1.2);
+        };
+
+        if (isNearWall) {
+          drawInnerParts();
+          drawOuterFace();
+        } else {
+          drawOuterFace();
+          drawInnerParts();
+        }
+      };
+
+      // Helper: draw tunnel vault + roadway (v in [0.5, 3.5])
+      const drawTunnelAndRoad = () => {
+        // Tunnel floor lines
+        drawCurve3d(ctx, cam, map, [[-4,0,0],[-4,4,0]], "#334155", 1.25);
+        drawCurve3d(ctx, cam, map, [[ 4,0,0],[ 4,4,0]], "#334155", 1.25);
+
+        // Inner tunnel barrel vault (back-to-front strips, opaque shaded)
+        const vault = [];
+        for (let i = 0; i < 20; i++) {
+          const a0 = Math.PI * (i / 20), a1 = Math.PI * ((i + 1) / 20);
+          const p00 = [4*Math.cos(a0), 0, 4*Math.sin(a0)];
+          const p10 = [4*Math.cos(a1), 0, 4*Math.sin(a1)];
+          const p11 = [4*Math.cos(a1), 4, 4*Math.sin(a1)];
+          const p01 = [4*Math.cos(a0), 4, 4*Math.sin(a0)];
+          const mid = [(p00[0]+p11[0])/2, 2, (p00[2]+p11[2])/2];
+          // Back-face cull inward normal (-cos, 0, -sin)
+          const am = (a0 + a1) / 2;
+          const dot = -Math.cos(am) * (cam.uE - mid[0]) - Math.sin(am) * (cam.h - mid[2]);
+          if (dot > 0) vault.push({ pts: [p00, p10, p11, p01], depth: camSpace(cam, mid).depth });
+        }
+        vault.sort((a, b) => b.depth - a.depth);
+        for (const vq of vault) {
+          drawPoly3d(ctx, cam, map, vq.pts, "#dce4ee", "#dce4ee", 0.5);
+        }
+
+        // Roadway deck at z = 4 (visible when h > 4!)
+        if (cam.h > 4.02) {
+          drawPoly3d(ctx, cam, map, [[-7,0.5,4],[7,0.5,4],[7,3.5,4],[-7,3.5,4]], "#f2dfd0", "#475569", 1.15);
+          drawCurve3d(ctx, cam, map, [[-7,2.0,4],[7,2.0,4]], "#a46034", 1.4, [7, 5]);
+        }
+      };
+
+      // Strictly back-to-front by v!
+      if (!fromRear) {
+        drawWingSide(4, 5);
+        drawBridgeWall(4, 3.5, false);
+        drawTunnelAndRoad();
+        drawBridgeWall(0, 0.5, true);
+        drawWingSide(0, -1);
+      } else {
+        drawWingSide(0, -1);
+        drawBridgeWall(0, 0.5, false);
+        drawTunnelAndRoad();
+        drawBridgeWall(4, 3.5, true);
+        drawWingSide(4, 5);
+      }
+
+      if (state.showGuides) {
+        if (cam.h > 7.2) drawLabel3d(ctx, cam, map, [-4.0, 2.0, 4.0], "Fahrbahn (z = 4)", "#a46034");
+        if (fromRear) drawLabel3d(ctx, cam, map, [0, 4.0, 5.5], "Rückseite (v = 4)", "#1b6e50");
+      }
+      drawHorizonLabelsAndVPs(ctx, cam, map, cw, ch);
+
+      setInvariants([
+        { cls: cam.h > 7.0 ? "good" : cam.h > 4.0 ? "info" : "warn", text: cam.h <= 4.0 ? "Fahrbahn unsichtbar (h ≤ 4,0 m)" : cam.h <= 7.0 ? "h zwischen Fahrbahn (4 m) & Scheitel (7 m)" : "Vogelsicht: Fahrbahn & beide Brüstungen sichtbar!" },
+        { cls: fromRear ? "good" : "", text: fromRear ? "Rückansicht: grüner Bogen vorne, blauer im Tunnel" : "Vorderansicht: blauer Bogen vorne, grüner im Tunnel" }
+      ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // MODEL 4: STADTTOR MIT BÖSCHUNG (u in [0,16], v in [0,6], z in [0,10], R=5.5 at u=8.5,z=3)
+    // -------------------------------------------------------------------------
+    function renderStadttor(ctx, cam, cw, ch) {
+      const archPts = (v, n = 28, rev = false) => {
+        const arr = [];
+        for (let i = 0; i <= n; i++) {
+          const t = rev ? 1 - i / n : i / n;
+          const ang = Math.PI * (1 - t); // pi (u=3) -> 0 (u=14)
+          arr.push([8.5 + 5.5 * Math.cos(ang), v, 3.0 + 5.5 * Math.sin(ang)]);
+        }
+        return arr;
+      };
+
+      const anchors = [
+        [0,0,0],[0,0,10],[16,0,0],[22,0,10],
+        [0,6,0],[0,6,10],[16,6,0],[22,6,10],
+        [8.5,0,8.5],[8.5,6,8.5]
+      ];
+      const map = makeViewportMapper(cam, anchors, cw, ch);
+      drawHorizonLine(ctx, cam, map, cw, ch);
+
+      const fromRear = cam.vE > 3.0;
+
+      // Embankment (Böschung) from u=16,z=0 to u=22,z=10 along v (100% opaque!)
+      const drawBoeschung = (v0, v1) => {
+        const slope = [[16,v0,0],[16,v1,0],[22,v1,10],[22,v0,10]];
+        drawPoly3d(ctx, cam, map, slope, "#f3e5da", "#182230", 1.35);
+        for (const vv of [v0 + (v1-v0)*0.33, v0 + (v1-v0)*0.67]) {
+          drawCurve3d(ctx, cam, map, [[16,vv,0],[22,vv,10]], "rgba(164,96,52,0.42)", 0.9);
+        }
+        if (cam.h > 10.0) {
+          drawPoly3d(ctx, cam, map, [[22,v0,10],[22,v1,10],[25,v1,10],[25,v0,10]], "#f7eee7", "#64748b", 1.0);
+        }
+      };
+
+      const drawGateFace = (v, isNear) => {
+        const col = v === 0 ? "#1e6fa8" : "#1b6e50";
+        const poly = [
+          [0,v,0], [0,v,10], [22,v,10], [16,v,0], [14,v,0], [14,v,3],
+          ...archPts(v, 26, true),
+          [3,v,3], [3,v,0]
+        ];
+        drawPoly3d(ctx, cam, map, poly, isNear ? "#f1f5f9" : "#e3eaf3", "#182230", isNear ? 1.7 : 1.3);
+        if (state.showGuides) {
+          drawCurve3d(ctx, cam, map, archPts(v, 28, false), col, isNear ? 2.3 : 2.0);
+          // Kämpfer points at z = 3
+          drawPoint3d(ctx, cam, map, [3,v,3], "#fff", col, 3.0);
+          drawPoint3d(ctx, cam, map, [14,v,3], "#fff", col, 3.0);
+        }
+      };
+
+      const drawMiddleBody = () => {
+        // Tunnel floor
+        drawPoly3d(ctx, cam, map, [[3,0,0],[14,0,0],[14,6,0],[3,6,0]], "#f7ecef", "#b04258", 1.1);
+
+        // Tunnel side walls (u = 3 and u = 14)
+        if (cam.uE > 3) {
+          drawPoly3d(ctx, cam, map, [[3,0,0],[3,6,0],[3,6,3],[3,0,3]], "#dbe4ee", "#182230", 1.2);
+        }
+        if (cam.uE < 14) {
+          drawPoly3d(ctx, cam, map, [[14,0,0],[14,6,0],[14,6,3],[14,0,3]], "#dbe4ee", "#182230", 1.2);
+        }
+
+        // Tunnel curved vault (r = 5.5 above z = 3, opaque shaded)
+        const vault = [];
+        for (let i = 0; i < 20; i++) {
+          const a0 = Math.PI * (i / 20), a1 = Math.PI * ((i + 1) / 20);
+          const p00 = [8.5+5.5*Math.cos(a0), 0, 3+5.5*Math.sin(a0)];
+          const p10 = [8.5+5.5*Math.cos(a1), 0, 3+5.5*Math.sin(a1)];
+          const p11 = [8.5+5.5*Math.cos(a1), 6, 3+5.5*Math.sin(a1)];
+          const p01 = [8.5+5.5*Math.cos(a0), 6, 3+5.5*Math.sin(a0)];
+          const mid = [(p00[0]+p11[0])/2, 3, (p00[2]+p11[2])/2];
+          const am = (a0 + a1) / 2;
+          const dot = -Math.cos(am)*(cam.uE - mid[0]) - Math.sin(am)*(cam.h - mid[2]);
+          if (dot > 0) vault.push({ pts: [p00,p10,p11,p01], depth: camSpace(cam, mid).depth });
+        }
+        vault.sort((a,b) => b.depth - a.depth);
+        for (const vq of vault) drawPoly3d(ctx, cam, map, vq.pts, "#dae3ed", "#dae3ed", 0.5);
+
+        // Left outer wall (u = 0) if facing viewer
+        if (cam.uE < 0) {
+          drawPoly3d(ctx, cam, map, [[0,0,0],[0,6,0],[0,6,10],[0,0,10]], "#dfe7f1", "#182230", 1.5);
+        }
+
+        // Roof deck (z = 10) if h > 10
+        if (cam.h > 10.0) {
+          drawPoly3d(ctx, cam, map, [[0,0,10],[22,0,10],[22,6,10],[0,6,10]], "#e8eef5", "#182230", 1.45);
+        }
+      };
+
+      // Strictly back-to-front by v!
+      if (!fromRear) {
+        drawBoeschung(6, 9.5);
+        drawGateFace(6, false);
+        drawMiddleBody();
+        drawGateFace(0, true);
+        drawBoeschung(-3.5, 0);
+      } else {
+        drawBoeschung(-3.5, 0);
+        drawGateFace(0, false);
+        drawMiddleBody();
+        drawGateFace(6, true);
+        drawBoeschung(6, 9.5);
+      }
+
+      if (state.showGuides) {
+        if (cam.h > 10.4) drawLabel3d(ctx, cam, map, [8.5, 3.0, 10.0], "Dach (z = 10)", "#223e5c");
+        drawLabel3d(ctx, cam, map, [18.2, fromRear ? 7.4 : -1.5, 2.0], "Böschung", "#a46034");
+        if (fromRear) drawLabel3d(ctx, cam, map, [8.5, 6.0, 9.2], "l (Rückseite vorne)", "#1b6e50");
+      }
+      drawHorizonLabelsAndVPs(ctx, cam, map, cw, ch);
+
+      const kOnH = Math.abs(cam.h - 3.0) < 0.16;
+      setInvariants([
+        { cls: kOnH ? "good" : "info", text: kOnH ? "Kämpfer (z = 3 m) liegen EXAKT auf Horizont h!" : cam.h < 3.0 ? "Kämpfer über Horizont h (Froschsicht)" : "Kämpfer unter Horizont h" },
+        { cls: cam.h > 10.0 ? "warn" : "", text: cam.h > 10.0 ? "Dach (z = 10 m) sichtbar!" : "Dach (z = 10 m) unsichtbar" },
+        { cls: fromRear ? "good" : "", text: fromRear ? "Rückansicht: l vorne, Böschung LINKS!" : "Vorderansicht: k vorne, Böschung rechts" }
+      ]);
+    }
+
+    function setInvariants(list) {
+      invHud.innerHTML = list
+        .filter(Boolean)
+        .map((it) => `<span class="inv-chip ${it.cls || ""}"><span class="dot"></span>${it.text}</span>`)
+        .join("");
+    }
+
+    // =========================================================================
+    // INTERACTIVE 2D GRUNDRISS (PLAN VIEW) RENDERER
+    // =========================================================================
+    let planTransform = null;
+
+    function renderPlan() {
+      const { w, h, dpr } = resizeCanvas(planCanvas);
+      planCtx.save();
+      planCtx.scale(dpr, dpr);
+      planCtx.clearRect(0, 0, w, h);
+
+      const m = MODELS[state.modelId];
+      const b = m.planBounds;
+      const pad = 12;
+      const scale = Math.min((w - 2 * pad) / (b.uMax - b.uMin), (h - 2 * pad) / (b.vMax - b.vMin));
+      const uMid = (b.uMin + b.uMax) / 2;
+      const vMid = (b.vMin + b.vMax) / 2;
+      const toXY = (u, v) => [w / 2 + (u - uMid) * scale, h / 2 - (v - vMid) * scale];
+      const fromXY = (x, y) => [uMid + (x - w / 2) / scale, vMid - (y - h / 2) / scale];
+      planTransform = { toXY, fromXY, scale };
+
+      // Subtle background grid
+      planCtx.strokeStyle = "#edf1f6";
+      planCtx.lineWidth = 1;
+      const step = (b.uMax - b.uMin) > 20 ? 5 : 2;
+      for (let u = Math.ceil(b.uMin / step) * step; u <= b.uMax; u += step) {
+        const [x] = toXY(u, 0);
+        planCtx.beginPath(); planCtx.moveTo(x, 0); planCtx.lineTo(x, h); planCtx.stroke();
+      }
+      for (let v = Math.ceil(b.vMin / step) * step; v <= b.vMax; v += step) {
+        const [, y] = toXY(0, v);
+        planCtx.beginPath(); planCtx.moveTo(0, y); planCtx.lineTo(w, y); planCtx.stroke();
+      }
+
+      // Draw viewing cone & picture plane pi' from O'
+      const cam = makeCam(state.uE, state.vE, state.h, state.psi, state.d);
+      const [ox, oy] = toXY(state.uE, state.vE);
+      const coneLen = (b.uMax - b.uMin) * 0.42;
+      const halfAngle = deg2rad(28);
+      const dirRad = deg2rad(state.psi);
+      const c1 = toXY(state.uE + coneLen * Math.sin(dirRad - halfAngle), state.vE + coneLen * Math.cos(dirRad - halfAngle));
+      const c2 = toXY(state.uE + coneLen * Math.sin(dirRad + halfAngle), state.vE + coneLen * Math.cos(dirRad + halfAngle));
+      planCtx.fillStyle = "rgba(184, 50, 39, 0.08)";
+      planCtx.beginPath();
+      planCtx.moveTo(ox, oy);
+      planCtx.lineTo(c1[0], c1[1]);
+      planCtx.lineTo(c2[0], c2[1]);
+      planCtx.closePath();
+      planCtx.fill();
+
+      // Picture plane pi' (perpendicular to viewing direction, halfway to object)
+      const piDist = Math.min(coneLen * 0.45, Math.hypot(m.center[0] - state.uE, m.center[1] - state.vE) * 0.55);
+      const piHalf = coneLen * 0.34;
+      const piC = [state.uE + piDist * cam.dx, state.vE + piDist * cam.dy];
+      const piA = toXY(piC[0] - piHalf * cam.rx, piC[1] - piHalf * cam.ry);
+      const piB = toXY(piC[0] + piHalf * cam.rx, piC[1] + piHalf * cam.ry);
+      planCtx.strokeStyle = "rgba(34, 62, 92, 0.55)";
+      planCtx.lineWidth = 1.2;
+      planCtx.setLineDash([4, 3]);
+      planCtx.beginPath();
+      planCtx.moveTo(piA[0], piA[1]);
+      planCtx.lineTo(piB[0], piB[1]);
+      planCtx.stroke();
+      planCtx.setLineDash([]);
+
+      // Draw object plan footprint
+      const drawRect = (u0, v0, u1, v1, fill, stroke, lw = 1.4) => {
+        const [x0, y0] = toXY(u0, v1);
+        const [x1, y1] = toXY(u1, v0);
+        if (fill) { planCtx.fillStyle = fill; planCtx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+        if (stroke) { planCtx.strokeStyle = stroke; planCtx.lineWidth = lw; planCtx.strokeRect(x0, y0, x1 - x0, y1 - y0); }
+      };
+
+      if (state.modelId === "wuerfel") {
+        drawRect(0, 0, 6.2, 6.2, "rgba(34,62,92,0.14)", "#182230", 1.5);
+        const [cx, cy] = toXY(3.1, 3.1);
+        planCtx.strokeStyle = "#a46034";
+        planCtx.lineWidth = 1.3;
+        planCtx.beginPath();
+        planCtx.arc(cx, cy, 3.1 * scale, 0, Math.PI * 2);
+        planCtx.stroke();
+        planCtx.font = "700 10px 'Segoe UI', sans-serif";
+        planCtx.fillStyle = "#475569";
+        const [ax, ay] = toXY(0, 0);
+        const [cx2, cy2] = toXY(6.2, 6.2);
+        planCtx.fillText("A", ax - 9, ay + 10);
+        planCtx.fillText("C", cx2 + 3, cy2 - 3);
+      } else if (state.modelId === "fahrrad") {
+        drawRect(-2, -1.5, 0, 1.5, "rgba(34,62,92,0.14)", "#182230", 1.5);
+        const [mx0, my] = toXY(-2, 0), [mx1] = toXY(0, 0);
+        planCtx.strokeStyle = "#1e6fa8";
+        planCtx.lineWidth = 1.6;
+        planCtx.beginPath(); planCtx.moveTo(mx0, my); planCtx.lineTo(mx1, my); planCtx.stroke();
+        const [px, py0] = toXY(-1, -1.5), [, py1] = toXY(-1, 1.5);
+        planCtx.strokeStyle = "#94a3b8";
+        planCtx.setLineDash([3, 2]);
+        planCtx.beginPath(); planCtx.moveTo(px, py0); planCtx.lineTo(px, py1); planCtx.stroke();
+        planCtx.setLineDash([]);
+      } else if (state.modelId === "bruecke") {
+        drawRect(-6, 0, 6, 4, "rgba(34,62,92,0.14)", "#182230", 1.5);
+        drawRect(-7, -1, -5, 0, "rgba(164,96,52,0.22)", "#475569", 1.0);
+        drawRect( 5, -1,  7, 0, "rgba(164,96,52,0.22)", "#475569", 1.0);
+        drawRect(-7,  4, -5, 5, "rgba(164,96,52,0.22)", "#475569", 1.0);
+        drawRect( 5,  4,  7, 5, "rgba(164,96,52,0.22)", "#475569", 1.0);
+        // Tunnel arch lines
+        planCtx.strokeStyle = "#64748b";
+        planCtx.setLineDash([3, 2]);
+        for (const u of [-4, 4]) {
+          const [x, y0] = toXY(u, 0), [, y1] = toXY(u, 4);
+          planCtx.beginPath(); planCtx.moveTo(x, y0); planCtx.lineTo(x, y1); planCtx.stroke();
+        }
+        planCtx.setLineDash([]);
+        // Front blue / Rear green edge
+        const [bx0, by0] = toXY(-4, 0), [bx1] = toXY(4, 0);
+        planCtx.strokeStyle = "#1e6fa8"; planCtx.lineWidth = 2.0;
+        planCtx.beginPath(); planCtx.moveTo(bx0, by0); planCtx.lineTo(bx1, by0); planCtx.stroke();
+        const [gx0, gy0] = toXY(-4, 4), [gx1] = toXY(4, 4);
+        planCtx.strokeStyle = "#1b6e50"; planCtx.lineWidth = 2.0;
+        planCtx.beginPath(); planCtx.moveTo(gx0, gy0); planCtx.lineTo(gx1, gy0); planCtx.stroke();
+      } else {
+        drawRect(0, 0, 16, 6, "rgba(34,62,92,0.14)", "#182230", 1.5);
+        drawRect(16, -2.5, 22, 8.5, "rgba(164,96,52,0.22)", "#a46034", 1.1);
+        planCtx.strokeStyle = "#64748b";
+        planCtx.setLineDash([3, 2]);
+        for (const u of [3, 14]) {
+          const [x, y0] = toXY(u, 0), [, y1] = toXY(u, 6);
+          planCtx.beginPath(); planCtx.moveTo(x, y0); planCtx.lineTo(x, y1); planCtx.stroke();
+        }
+        planCtx.setLineDash([]);
+        const [kx0, ky0] = toXY(3, 0), [kx1] = toXY(14, 0);
+        planCtx.strokeStyle = "#1e6fa8"; planCtx.lineWidth = 2.0;
+        planCtx.beginPath(); planCtx.moveTo(kx0, ky0); planCtx.lineTo(kx1, ky0); planCtx.stroke();
+        const [lx0, ly0] = toXY(3, 6), [lx1] = toXY(14, 6);
+        planCtx.strokeStyle = "#1b6e50"; planCtx.lineWidth = 2.0;
+        planCtx.beginPath(); planCtx.moveTo(lx0, ly0); planCtx.lineTo(lx1, ly0); planCtx.stroke();
+      }
+
+      // Draw viewing arrow from O'
+      const arrowLen = (b.uMax - b.uMin) * 0.16;
+      const [ax, ay] = toXY(state.uE + arrowLen * cam.dx, state.vE + arrowLen * cam.dy);
+      planCtx.strokeStyle = "#b83227";
+      planCtx.lineWidth = 2.0;
+      planCtx.beginPath();
+      planCtx.moveTo(ox, oy);
+      planCtx.lineTo(ax, ay);
+      planCtx.stroke();
+
+      // Arrowhead
+      const ang = Math.atan2(ay - oy, ax - ox);
+      planCtx.fillStyle = "#b83227";
+      planCtx.beginPath();
+      planCtx.moveTo(ax, ay);
+      planCtx.lineTo(ax - 7 * Math.cos(ang - 0.42), ay - 7 * Math.sin(ang - 0.42));
+      planCtx.lineTo(ax - 7 * Math.cos(ang + 0.42), ay - 7 * Math.sin(ang + 0.42));
+      planCtx.closePath();
+      planCtx.fill();
+
+      // Red draggable O' handle
+      planCtx.beginPath();
+      planCtx.arc(ox, oy, 6.2, 0, Math.PI * 2);
+      planCtx.fillStyle = "#b83227";
+      planCtx.fill();
+      planCtx.strokeStyle = "#ffffff";
+      planCtx.lineWidth = 2;
+      planCtx.stroke();
+
+      planCtx.font = "700 11px 'Segoe UI', sans-serif";
+      planCtx.fillStyle = "#b83227";
+      planCtx.fillText("O′", ox + (ox > w - 28 ? -20 : 8), oy + (oy < 16 ? 14 : -6));
+
+      planCtx.restore();
+    }
+
+    // =========================================================================
+    // MASTER RENDER LOOP
+    // =========================================================================
+    function renderPersp() {
+      const { w, h, dpr } = resizeCanvas(perspCanvas);
+      perspCtx.save();
+      perspCtx.scale(dpr, dpr);
+      perspCtx.clearRect(0, 0, w, h);
+
+      const cam = makeCam(state.uE, state.vE, state.h, state.psi, state.d);
+      if (state.modelId === "wuerfel") renderWuerfel(perspCtx, cam, w, h);
+      else if (state.modelId === "fahrrad") renderFahrrad(perspCtx, cam, w, h);
+      else if (state.modelId === "bruecke") renderBruecke(perspCtx, cam, w, h);
+      else renderStadttor(perspCtx, cam, w, h);
+
+      perspCtx.restore();
+    }
+
+    function renderAll() {
+      renderPersp();
+      renderPlan();
+    }
+
+    // =========================================================================
+    // INTERACTIONS (PLAN DRAG, 3D ORBIT DRAG, SLIDERS, PRESETS, PREDICT MODE)
+    // =========================================================================
+    document.querySelectorAll(".mtab").forEach((b) => {
+      b.addEventListener("click", () => loadModel(b.dataset.model));
+    });
+
+    sliderH.addEventListener("input", () => {
+      state.h = parseFloat(sliderH.value);
+      state.presetId = "";
+      syncUI();
+      renderAll();
+    });
+
+    sliderPsi.addEventListener("input", () => {
+      state.psi = parseFloat(sliderPsi.value);
+      state.autoLook = false;
+      chkAutoLook.checked = false;
+      state.presetId = "";
+      syncUI();
+      renderAll();
+    });
+
+    sliderDist.addEventListener("input", () => {
+      state.d = parseFloat(sliderDist.value);
+      state.presetId = "";
+      syncUI();
+      renderAll();
+    });
+
+    chkAutoLook.addEventListener("change", () => {
+      state.autoLook = chkAutoLook.checked;
+      if (state.autoLook) {
+        state.psi = computeAutoPsi(state.modelId, state.uE, state.vE);
+        syncUI();
+        renderAll();
+      }
+    });
+
+    chkHorizon.addEventListener("change", () => {
+      state.showHorizon = chkHorizon.checked;
+      renderPersp();
+    });
+
+    chkGuides.addEventListener("change", () => {
+      state.showGuides = chkGuides.checked;
+      renderPersp();
+    });
+
+    function setPredictMode(on) {
+      state.predictMode = on;
+      predictToggle.classList.toggle("active", on);
+      predictCurtain.classList.toggle("open", on);
+      predictToggle.textContent = on ? "👁 Aufdecken" : "👁 Vorhersage-Modus";
+      syncUI();
+    }
+    predictToggle.addEventListener("click", () => setPredictMode(!state.predictMode));
+    revealBtn.addEventListener("click", () => setPredictMode(false));
+
+    // Plan View Dragging (Mouse & Touch via Pointer Events)
+    let planDragging = false;
+    function updatePlanFromPointer(e) {
+      if (!planTransform) return;
+      const rect = planCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const [uRaw, vRaw] = planTransform.fromXY(x, y);
+      const m = MODELS[state.modelId];
+      const b = m.planBounds;
+      let u = clamp(uRaw, b.uMin + 0.5, b.uMax - 0.5);
+      let v = clamp(vRaw, b.vMin + 0.5, b.vMax - 0.5);
+
+      // Keep O' outside immediate object center so camera never sits inside geometry
+      const du = u - m.center[0], dv = v - m.center[1];
+      const dist = Math.hypot(du, dv);
+      const minR = state.modelId === "fahrrad" ? 2.3 : state.modelId === "wuerfel" ? 5.6 : 7.5;
+      if (dist < minR && dist > 0.01) {
+        u = m.center[0] + (du / dist) * minR;
+        v = m.center[1] + (dv / dist) * minR;
+      }
+
+      state.uE = u;
+      state.vE = v;
+      if (state.autoLook) {
+        state.psi = computeAutoPsi(state.modelId, state.uE, state.vE);
+      }
+      state.presetId = "";
+      syncUI();
+      renderAll();
+    }
+
+    planCanvas.addEventListener("pointerdown", (e) => {
+      planDragging = true;
+      planCanvas.setPointerCapture(e.pointerId);
+      updatePlanFromPointer(e);
+    });
+    planCanvas.addEventListener("pointermove", (e) => {
+      if (!planDragging) return;
+      updatePlanFromPointer(e);
+    });
+    planCanvas.addEventListener("pointerup", () => { planDragging = false; });
+    planCanvas.addEventListener("pointercancel", () => { planDragging = false; });
+
+    // Direct 3D Stage Dragging: Horizontal = orbit O' around object center, Vertical = adjust h
+    let stageDragging = false, lastX = 0, lastY = 0;
+    perspCanvas.addEventListener("pointerdown", (e) => {
+      stageDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      perspCanvas.setPointerCapture(e.pointerId);
+    });
+    perspCanvas.addEventListener("pointermove", (e) => {
+      if (!stageDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      const m = MODELS[state.modelId];
+      const cx = m.center[0], cy = m.center[1];
+      const rx = state.uE - cx, ry = state.vE - cy;
+      const dAng = -dx * 0.009;
+      const ca = Math.cos(dAng), sa = Math.sin(dAng);
+      state.uE = clamp(cx + rx * ca - ry * sa, m.planBounds.uMin + 0.5, m.planBounds.uMax - 0.5);
+      state.vE = clamp(cy + rx * sa + ry * ca, m.planBounds.vMin + 0.5, m.planBounds.vMax - 0.5);
+
+      const hSpan = m.hRange.max - m.hRange.min;
+      state.h = clamp(state.h + dy * (hSpan / 260), m.hRange.min, m.hRange.max);
+
+      if (state.autoLook) {
+        state.psi = computeAutoPsi(state.modelId, state.uE, state.vE);
+      }
+      state.presetId = "";
+      syncUI();
+      renderAll();
+    });
+    perspCanvas.addEventListener("pointerup", () => { stageDragging = false; });
+    perspCanvas.addEventListener("pointercancel", () => { stageDragging = false; });
+
+    window.addEventListener("resize", renderAll);
+
+    // Boot
+    loadModel("wuerfel");
+  </script>
+</body>
+</html>
