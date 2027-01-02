@@ -46,10 +46,10 @@
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 7px 14px;
+      padding: 6px 12px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 7px;
       flex-wrap: wrap;
       z-index: 20;
       flex-shrink: 0;
@@ -58,8 +58,8 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-right: 4px;
+      gap: 7px;
+      margin-right: 2px;
     }
 
     .accent-bar {
@@ -72,7 +72,7 @@
 
     h1 {
       margin: 0;
-      font-size: 0.98rem;
+      font-size: 0.93rem;
       font-weight: 700;
       color: var(--navy);
       white-space: nowrap;
@@ -199,6 +199,8 @@
     .inv-chip.warn .dot { background: var(--copper); }
     .inv-chip.info { border-color: #b7d7ee; background: rgba(234, 244, 251, 0.95); color: var(--blue); }
     .inv-chip.info .dot { background: var(--blue); }
+    .inv-chip.danger { border-color: #e6b4b8; background: rgba(253, 238, 238, 0.96); color: var(--red); }
+    .inv-chip.danger .dot { background: var(--red); }
 
     .hud-hint {
       position: absolute;
@@ -534,8 +536,8 @@
   <header>
     <div class="brand">
       <div class="accent-bar"></div>
-      <h1><span class="lbl-full">Zentralprojektion – 3D-Augpunkt-Explorer</span><span class="lbl-short">Zentralprojektion · 3D-Explorer</span></h1>
-      <span class="badge">DG · 12. Schulstufe</span>
+      <h1><span class="lbl-full">Zentralprojektion – 3D-Explorer</span><span class="lbl-short">Zentralprojektion · 3D-Explorer</span></h1>
+      <span class="badge">DG · Mag. Georg Begusch</span>
     </div>
 
     <div class="model-tabs" id="modelTabs">
@@ -613,10 +615,11 @@
         </div>
         <div class="ctrl-row">
           <div class="ctrl-head">
-            <label for="sliderDist">Distanz d (Brennweite)</label>
+            <label for="sliderDist">Abstand O′ ↔ Objekt</label>
             <span class="ctrl-val" id="valDist">10,0</span>
           </div>
-          <input type="range" id="sliderDist" min="4" max="24" step="0.5" value="10" />
+          <input type="range" id="sliderDist" min="6" max="24" step="0.2" value="12" />
+          <div class="tick-bar"><span>Weitwinkel (nah)</span><span>Tele (weit)</span></div>
         </div>
       </div>
 
@@ -629,6 +632,9 @@
       </div>
 
       <div class="didactic-note" id="didacticNote"></div>
+      <div style="margin-top:auto; padding-top:4px; text-align:center; font-size:0.68rem; color:var(--muted);">
+        Mag. Georg Begusch · Darstellende Geometrie
+      </div>
     </aside>
   </div>
 
@@ -734,9 +740,9 @@
         name: "Würfel mit Inkreisen",
         unit: "cm",
         center: [3.1, 3.1, 3.1],
-        planBounds: { uMin: -11, uMax: 17, vMin: -13, vMax: 15 },
+        planBounds: { uMin: -17, uMax: 23, vMin: -18, vMax: 22 },
         hRange: { min: 0.4, max: 14.5, crit: 6.2, critLabel: "Deckfläche s = 6,2 cm" },
-        dRange: { min: 5, max: 20, def: 10.5 },
+        rRange: { min: 6.0, max: 23.0 },
         presets: [
           { id: "orig",   label: "Aufgabe",     uE: -4.8, vE: -8.2, h: 7.85, psi: 32,   d: 10.5 },
           { id: "vogel",  label: "1. Vogel",    uE: -5.2, vE: -7.5, h: 12.2, psi: 35,   d: 10.5 },
@@ -744,15 +750,15 @@
           { id: "front",  label: "3. 1-Punkt",  uE:  3.1, vE: -9.5, h: 8.6,  psi: 0,    d: 10.5 },
           { id: "rear",   label: "4. Rückansicht", uE: 11.4, vE: 12.2, h: 9.4, psi: -142, d: 10.5, rear: true }
         ],
-        didactic: "<b>Beobachte beim Verschieben:</b> Sinkt der Horizont <b>h</b> unter <b>s = 6,2 cm</b>, verschwindet der Deckflächen-Inkreis k<sub>T</sub>! Stellst du <b>ψ = 0°</b> oder <b>90°</b> ein, bleibt der parallele Inkreis ein <b>echter Kreis</b>. Von hinten (über Eck C) erscheinen die <b>grünen Rückseiten</b>."
+        didactic: "<b>Beobachte beim Verschieben:</b> Sinkt der Horizont <b>h</b> unter <b>s = 6,2 cm</b>, verschwindet der Deckflächen-Inkreis k<sub>T</sub>! Stellst du <b>ψ = 0°</b> oder <b>90°</b> ein, bleibt der parallele Inkreis ein <b>echter Kreis</b>. Dreh ψ einmal vom Würfel weg → starke <b>Randverzerrung außerhalb des 60°-Sehkegels</b>!"
       },
       fahrrad: {
         name: "Fahrradständer",
         unit: "m",
         center: [-1.0, 0.0, 1.0],
-        planBounds: { uMin: -6.2, uMax: 4.5, vMin: -5.5, vMax: 5.5 },
+        planBounds: { uMin: -9.5, uMax: 8.0, vMin: -8.8, vMax: 8.8 },
         hRange: { min: 0.2, max: 4.5, crit: 2.0, critLabel: "Firsthöhe z = 2,0 m" },
-        dRange: { min: 2.5, max: 9.0, def: 4.2 },
+        rRange: { min: 2.4, max: 9.2 },
         presets: [
           { id: "orig",   label: "Aufgabe",        uE:  2.2, vE: -3.2, h: 1.50, psi: -42,  d: 4.2 },
           { id: "vogel",  label: "1. Vogel",       uE:  2.6, vE: -3.8, h: 3.80, psi: -38,  d: 4.2 },
@@ -760,15 +766,15 @@
           { id: "front",  label: "3. 1-Punkt",     uE: -0.9, vE: -4.6, h: 1.25, psi: 0,    d: 4.2 },
           { id: "rear",   label: "4. Rückansicht", uE: -4.5, vE:  3.4, h: 1.65, psi: 132,  d: 4.2, rear: true }
         ],
-        didactic: "<b>Beobachte beim Verschieben:</b> Bei <b>ψ = 0°</b> liegen alle 3 Viertelkreisbögen parallel zur Bildebene π und bleiben <b>echte Kreisbögen</b>! Über <b>h = 2,0 m</b> siehst du von oben auf die gekrümmte Dachschale; von hinten liegt der geschlossene Bogenrücken vorne."
+        didactic: "<b>Beobachte beim Verschieben:</b> Bei <b>ψ = 0°</b> liegen alle 3 Viertelkreisbögen parallel zur Bildebene π und bleiben <b>echte Kreisbögen</b>! Variiere den <b>Abstand O′ ↔ Objekt</b>: nah (Weitwinkel) wirkt dramatisch steil, weit weg (Tele) fast parallel."
       },
       bruecke: {
         name: "Bogenbrücke",
         unit: "m",
         center: [0.0, 2.0, 3.0],
-        planBounds: { uMin: -16, uMax: 16, vMin: -14, vMax: 18 },
+        planBounds: { uMin: -25, uMax: 25, vMin: -23, vMax: 27 },
         hRange: { min: 0.5, max: 14.0, crit: 4.0, critLabel: "Fahrbahn z = 4,0 m" },
-        dRange: { min: 6, max: 22, def: 11.0 },
+        rRange: { min: 8.0, max: 26.0 },
         presets: [
           { id: "orig",   label: "Aufgabe",        uE: -7.8,  vE: -7.8,  h: 3.0, psi: 45,   d: 11.0 },
           { id: "vogel",  label: "1. Vogel",       uE: -11.0, vE: -6.0,  h: 9.8, psi: 52,   d: 10.5 },
@@ -782,9 +788,9 @@
         name: "Stadttor mit Böschung",
         unit: "m",
         center: [9.5, 3.0, 4.5],
-        planBounds: { uMin: -10, uMax: 28, vMin: -18, vMax: 22 },
+        planBounds: { uMin: -19, uMax: 37, vMin: -25, vMax: 31 },
         hRange: { min: 0.5, max: 17.0, crit: 3.0, critLabel: "Kämpfer z = 3,0 m" },
-        dRange: { min: 6, max: 24, def: 11.0 },
+        rRange: { min: 9.5, max: 30.0 },
         presets: [
           { id: "orig",   label: "Aufgabe",        uE: -2.5, vE: -5.4,  h: 3.0,  psi: 65,   d: 9.5  },
           { id: "vogel",  label: "1. Vogel",       uE: -4.5, vE: -13.0, h: 15.0, psi: 38,   d: 11.5 },
@@ -855,9 +861,9 @@
       sliderH.min = m.hRange.min;
       sliderH.max = m.hRange.max;
       sliderH.step = m.unit === "m" && m.hRange.max <= 5 ? "0.05" : "0.1";
-      sliderDist.min = m.dRange.min;
-      sliderDist.max = m.dRange.max;
-      sliderDist.step = m.dRange.max <= 10 ? "0.2" : "0.5";
+      sliderDist.min = m.rRange.min;
+      sliderDist.max = m.rRange.max;
+      sliderDist.step = m.rRange.max <= 10 ? "0.1" : "0.2";
 
       tickH.innerHTML = `<span>${fmtDE(m.hRange.min)}</span><span class="tick-crit">▲ ${m.hRange.critLabel}</span><span>${fmtDE(m.hRange.max)}</span>`;
       didacticNote.innerHTML = m.didactic;
@@ -890,14 +896,20 @@
       renderAll();
     }
 
+    function getEyeDistToCenter() {
+      const c = MODELS[state.modelId].center;
+      return Math.hypot(state.uE - c[0], state.vE - c[1]);
+    }
+
     function syncUI() {
       const m = MODELS[state.modelId];
+      const rNow = getEyeDistToCenter();
       sliderH.value = state.h;
       sliderPsi.value = normAngle(state.psi);
-      sliderDist.value = state.d;
+      sliderDist.value = clamp(rNow, m.rRange.min, m.rRange.max);
       valH.textContent = `${fmtDE(state.h, m.hRange.max <= 5 ? 2 : 1)} ${m.unit}`;
       valPsi.textContent = `${Math.round(normAngle(state.psi))}°`;
-      valDist.textContent = `${fmtDE(state.d, 1)} ${m.unit}`;
+      valDist.textContent = `${fmtDE(rNow, 1)} ${m.unit}`;
       coordReadout.textContent = `O′(${fmtDE(state.uE, 1)} | ${fmtDE(state.vE, 1)})`;
 
       document.querySelectorAll(".pbtn").forEach((b) => {
@@ -940,10 +952,22 @@
     // =========================================================================
     // 3D DRAWING PRIMITIVES & MODEL RENDERERS
     // =========================================================================
+    let lastConeWarn = null;
+
     function makeViewportMapper(cam, anchorPts3d, cw, ch) {
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       let validCount = 0;
+      let maxHorizAng = 0;
+      let hitVanishPlane = false;
       for (const p of anchorPts3d) {
+        const cs = camSpace(cam, p);
+        if (cs.depth <= 0.45) {
+          hitVanishPlane = true;
+          maxHorizAng = 90;
+        } else {
+          const ang = rad2deg(Math.atan2(Math.abs(cs.right), cs.depth));
+          if (ang > maxHorizAng) maxHorizAng = ang;
+        }
         const q = projPoint(cam, p);
         if (!q) continue;
         validCount++;
@@ -952,13 +976,21 @@
         if (q[1] < minY) minY = q[1];
         if (q[1] > maxY) maxY = q[1];
       }
+
+      if (hitVanishPlane) {
+        lastConeWarn = { cls: "danger", text: "⚠ Verschwindungsebene! Objekt ragt aus dem Sehkegel" };
+      } else if (maxHorizAng > 36) {
+        lastConeWarn = { cls: "danger", text: `⚠ Randverzerrung: außerhalb 60°-Sehkegel (α = ${Math.round(maxHorizAng)}°)` };
+      } else {
+        lastConeWarn = null;
+      }
+
       if (validCount < 2 || !isFinite(minX)) {
         return { toScreen: (xy) => [cw / 2 + xy[0] * 25, ch / 2 - xy[1] * 25], scale: 25, cx: 0, cy: 0 };
       }
 
       // Gently include horizon Y = 0 if not absurdly far from object
       const objH = Math.max(0.5, maxY - minY);
-      const objW = Math.max(0.5, maxX - minX);
       let yLo = minY, yHi = maxY;
       if (0 >= minY - objH * 0.95 && 0 <= maxY + objH * 0.95) {
         yLo = Math.min(yLo, -objH * 0.06);
@@ -966,8 +998,8 @@
       }
 
       const padX = cw * 0.14;
-      const padTop = Math.max(46, ch * 0.14);
-      const padBot = Math.max(32, ch * 0.11);
+      const padTop = Math.max(48, ch * 0.14);
+      const padBot = Math.max(40, ch * 0.13);
       const availW = Math.max(60, cw - 2 * padX);
       const availH = Math.max(60, ch - padTop - padBot);
 
@@ -1634,7 +1666,8 @@
     }
 
     function setInvariants(list) {
-      invHud.innerHTML = list
+      const full = lastConeWarn ? [lastConeWarn, ...list] : list;
+      invHud.innerHTML = full
         .filter(Boolean)
         .map((it) => `<span class="inv-chip ${it.cls || ""}"><span class="dot"></span>${it.text}</span>`)
         .join("");
@@ -1674,21 +1707,28 @@
         planCtx.beginPath(); planCtx.moveTo(0, y); planCtx.lineTo(w, y); planCtx.stroke();
       }
 
-      // Draw viewing cone & picture plane pi' from O'
+      // Draw 60° Sehkegel (viewing cone, half-angle = 30°) & picture plane pi' from O'
       const cam = makeCam(state.uE, state.vE, state.h, state.psi, state.d);
       const [ox, oy] = toXY(state.uE, state.vE);
-      const coneLen = (b.uMax - b.uMin) * 0.42;
-      const halfAngle = deg2rad(28);
+      const coneLen = (b.uMax - b.uMin) * 0.45;
+      const halfAngle = deg2rad(30);
       const dirRad = deg2rad(state.psi);
       const c1 = toXY(state.uE + coneLen * Math.sin(dirRad - halfAngle), state.vE + coneLen * Math.cos(dirRad - halfAngle));
       const c2 = toXY(state.uE + coneLen * Math.sin(dirRad + halfAngle), state.vE + coneLen * Math.cos(dirRad + halfAngle));
-      planCtx.fillStyle = "rgba(184, 50, 39, 0.08)";
+      planCtx.fillStyle = lastConeWarn ? "rgba(184, 50, 39, 0.14)" : "rgba(184, 50, 39, 0.08)";
       planCtx.beginPath();
       planCtx.moveTo(ox, oy);
       planCtx.lineTo(c1[0], c1[1]);
       planCtx.lineTo(c2[0], c2[1]);
       planCtx.closePath();
       planCtx.fill();
+      planCtx.strokeStyle = lastConeWarn ? "rgba(184, 50, 39, 0.42)" : "rgba(184, 50, 39, 0.22)";
+      planCtx.lineWidth = 0.9;
+      planCtx.beginPath();
+      planCtx.moveTo(c1[0], c1[1]);
+      planCtx.lineTo(ox, oy);
+      planCtx.lineTo(c2[0], c2[1]);
+      planCtx.stroke();
 
       // Picture plane pi' (perpendicular to viewing direction, halfway to object)
       const piDist = Math.min(coneLen * 0.45, Math.hypot(m.center[0] - state.uE, m.center[1] - state.vE) * 0.55);
@@ -1860,7 +1900,23 @@
     });
 
     sliderDist.addEventListener("input", () => {
-      state.d = parseFloat(sliderDist.value);
+      const m = MODELS[state.modelId];
+      const c = m.center;
+      const newR = parseFloat(sliderDist.value);
+      let du = state.uE - c[0];
+      let dv = state.vE - c[1];
+      let curR = Math.hypot(du, dv);
+      if (curR < 0.05) {
+        const rad = deg2rad(state.psi);
+        du = -Math.sin(rad);
+        dv = -Math.cos(rad);
+        curR = 1;
+      }
+      state.uE = clamp(c[0] + (du / curR) * newR, m.planBounds.uMin + 0.5, m.planBounds.uMax - 0.5);
+      state.vE = clamp(c[1] + (dv / curR) * newR, m.planBounds.vMin + 0.5, m.planBounds.vMax - 0.5);
+      if (state.autoLook) {
+        state.psi = computeAutoPsi(state.modelId, state.uE, state.vE);
+      }
       state.presetId = "";
       syncUI();
       renderAll();
